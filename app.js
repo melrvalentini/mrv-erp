@@ -191,11 +191,13 @@ function countText(t,q){const n=listRows(t,q).length;return`${n} ${n===1?cap(C[t
 function filtHTML(t,q){const s=lst(t,q);const fs=C[t].cols.filter(c=>c.f);if(!fs.length)return'<p class="note">Nothing to filter by here.</p>';
  return`<div class="fbar">${fs.map(c=>{let opts;if(c.f==='status')opts=statusOpts(t).map(v=>[v,stLabel(t,v)]);else if(c.f==='selling')opts=[['yes','Yes'],['no','No'],['unset','Not set']];else{const fld=C[t].fields.find(f=>f.k===c.f);if(fld&&fld.type==='m2o')opts=[...new Set(rows(t).map(r=>r[c.f]).filter(v=>v!=null).map(S_))].map(v=>{const x=get(fld.target,v);return[v,x?C[fld.target].title(x):v]}).sort((a,b)=>a[1].localeCompare(b[1]));else opts=[...new Set(rows(t).map(r=>r[c.f]).filter(v=>v!=null&&v!=='').map(S_))].map(v=>[v,cap(v)])}
  return`<label class="fsel"><span>${esc(c.label)}</span><select data-filt="${c.f}"><option value="">All</option>${opts.map(([v,l])=>`<option value="${esc(v)}"${s.f[c.f]===v?' selected':''}>${esc(l)}</option>`).join('')}</select></label>`}).join('')}${Object.values(s.f).some(v=>v)?'<button class="btn" data-clearf="1">Clear filters</button>':''}</div>`}
-function pageHead(icon,crumb,title,extra){return`<header class="ph"><button class="menu ico" data-menu="1" aria-label="Menu">${ic('menu',20)}</button><span class="pico ni-${icon}">${ic(icon,20)}</span><div class="pt"><small>${esc(crumb)}</small><h1>${esc(title)}</h1></div><span class="sp"></span>${extra||''}</header>`}
+const RSVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>';
+const rbtn=()=>`<button class="rnd${LOADING?' spin':''}" data-rf="1" aria-label="Refresh" title="Refresh">${RSVG}</button>`;
+function pageHead(icon,crumb,title,extra,pre){return`<header class="ph"><button class="menu ico" data-menu="1" aria-label="Menu">${ic('menu',20)}</button><span class="pico ni-${icon}">${ic(icon,20)}</span><div class="pt"><small>${esc(crumb)}</small><h1>${esc(title)}</h1></div><span class="sp"></span>${pre||''}${rbtn()}${extra||''}</header>`}
 function crumbOf(t){const c=C[t];if(c.parent==='manufacturing')return'Manufacturing';if(c.parent)return C[c.parent].label;return'VALENTINI'}
 function renderList(t,q){const s=lst(t,q);const final=q==='final';const title=final?'Final Products':C[t].label;
  const so=s.sort||{c:-1};
- V.innerHTML=pageHead(final?'final':C[t].icon,final?'Products':crumbOf(t),title,`<span class="count" id="cnt">${esc(countText(t,q))}</span><div class="srch"><span>${ic('search',17)}</span><input id="q" type="search" placeholder="Search" aria-label="Search ${esc(title)}" value="${esc(s.q)}"><button class="ico${s.show||Object.values(s.f).some(v=>v)?' on':''}" id="fbtn" aria-label="Filter" aria-expanded="${s.show}">${ic('filter',17)}</button></div><a class="plus" href="#/c/${t}/new${final?'?selling':''}" aria-label="New ${esc(C[t].one)}">${ic('plus',22)}</a>`)+
+ V.innerHTML=pageHead(final?'final':C[t].icon,final?'Products':crumbOf(t),title,`<div class="srch"><span>${ic('search',17)}</span><input id="q" type="search" placeholder="Search" aria-label="Search ${esc(title)}" value="${esc(s.q)}"><button class="ico${s.show||Object.values(s.f).some(v=>v)?' on':''}" id="fbtn" aria-label="Filter" aria-expanded="${s.show}">${ic('filter',17)}</button></div><a class="plus" href="#/c/${t}/new${final?'?selling':''}" aria-label="New ${esc(C[t].one)}">${ic('plus',22)}</a>`,`<span class="count" id="cnt">${esc(countText(t,q))}</span>`)+
  (s.show?`<div class="fwrap">${filtHTML(t,q)}</div>`:'')+
  (final?'<p class="note pad">Products marked as selling.</p>':'')+
  `<div class="tw"><table class="tbl"><thead><tr>${C[t].cols.map((c,i)=>`<th${i===0?' class="first"':''}><button data-sort="${i}">${esc(c.label)}${so.c===i?`<span class="sarr">${so.d>0?'↑':'↓'}</span>`:''}</button></th>`).join('')}</tr></thead><tbody id="tb">${tbody(t,q)}</tbody></table></div>`;
@@ -236,7 +238,7 @@ function renderRec(t,id,q){
  if(!F.isNew&&!r){V.innerHTML=pageHead(C[t].icon,C[t].label,'Not found')+`<p class="pad">This ${esc(C[t].one)} isn’t here. It may have been deleted. <a href="#/c/${t}">Back to ${esc(C[t].label)}</a></p>`;return}
  const title=F.isNew?'New '+C[t].one:C[t].title(r);const dk=dirtyKeys();
  const extra=`${!F.isNew?`<button class="btn warn" id="del">Delete</button>`:''}<button class="btn pri" id="save"${dk.length||F.isNew?'':' disabled'}>${F.isNew?'Create':'Save'}</button>`;
- let h=`<header class="ph"><button class="menu ico" data-menu="1" aria-label="Menu">${ic('menu',20)}</button><a class="ico back" href="#/c/${t}" aria-label="Back to ${esc(C[t].label)}">${ic('back',20)}</a><span class="pico ni-${C[t].icon}">${ic(C[t].icon,20)}</span><div class="pt"><small>${esc(C[t].label)}</small><h1>${esc(title)}</h1></div>${r&&r.status!=null?pill(t,r.status):''}<span class="sp"></span>${extra}</header>`;
+ let h=`<header class="ph"><button class="menu ico" data-menu="1" aria-label="Menu">${ic('menu',20)}</button><a class="ico back" href="#/c/${t}" aria-label="Back to ${esc(C[t].label)}">${ic('back',20)}</a><span class="pico ni-${C[t].icon}">${ic(C[t].icon,20)}</span><div class="pt"><small>${esc(C[t].label)}</small><h1>${esc(title)}</h1></div>${r&&r.status!=null?pill(t,r.status):''}<span class="sp"></span>${rbtn()}${extra}</header>`;
  h+=`<div class="rec"><form class="form" id="form" autocomplete="off">${C[t].fields.map(f=>fieldHTML(t,f,F.vals[f.k])).join('')}</form>`;
  if(t==='items'&&r){const c=itemCustomer(r);if(c)h+=`<p class="note pad0">Customer: <a href="#/c/contacts/${c.id}">${esc(nm(c))}</a>, from its movement and transaction.</p>`}
  if(F.isNew)h+=`<p class="note pad0">Create it first, then you can link other records to it.</p>`;
@@ -258,6 +260,7 @@ V.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('tr[data-o
 V.addEventListener('submit',e=>{if(e.target.id==='form'){e.preventDefault();save()}});
 V.addEventListener('click',async e=>{const el=e.target;
  if(el.closest('[data-menu]')){document.body.classList.add('navon');return}
+ const rf=el.closest('[data-rf]');if(rf){if(LOADING)return;rf.classList.add('spin');loadAll();return}
  const tr=el.closest('tr[data-open]');if(tr){const r=route();go(`c/${r.t}/${encodeURIComponent(tr.dataset.open)}`);return}
  const so=el.closest('[data-sort]');if(so){const r=route();const s=lst(r.t,r.q);const i=+so.dataset.sort;s.sort=s.sort&&s.sort.c===i?{c:i,d:-s.sort.d}:{c:i,d:1};renderList(r.t,r.q);return}
  if(el.closest('#fbtn')){const r=route();const s=lst(r.t,r.q);s.show=!s.show;renderList(r.t,r.q);return}
@@ -357,8 +360,8 @@ async function loadRecHist(t,r){const el=()=>document.getElementById('hist');con
  const id=S_(r.id);const mine=(data||[]).filter(h=>{if(h.tbl===t)return S_(h.row_id)===id;const d=JUNC[h.tbl],s=h.snapshot||{};if(d[1]===t&&S_(s[d[0]])===id)return true;if(d[3]===t&&S_(s[d[2]])===id)return true;if(d[3]==='*'&&s.collection===t&&S_(s.item)===id)return true;return false});
  e.innerHTML=groupDays(mine,false)+`<p class="note">History starts on ${esc(fmtDate('2026-12-12'))}. Older Directus history wasn’t copied over.</p>`}
 let AF='';
-async function renderActivities(){V.innerHTML=pageHead('activities','VALENTINI','Activities',`<button class="btn" id="hre">${ic('refresh',16)} Refresh</button>`)+`<div class="fwrap"><label class="fsel"><span>Section</span><select id="af"><option value="">Everything</option>${Object.keys(C).map(t=>`<option value="${t}"${AF===t?' selected':''}>${esc(C[t].label)}</option>`).join('')}</select></label></div><div class="acts-feed" id="feed"><p class="none">Loading…</p></div>`;
- document.getElementById('af').onchange=e=>{AF=e.target.value;renderActivities()};document.getElementById('hre').onclick=()=>renderActivities();
+async function renderActivities(){V.innerHTML=pageHead('activities','VALENTINI','Activities')+`<div class="fwrap"><label class="fsel"><span>Section</span><select id="af"><option value="">Everything</option>${Object.keys(C).map(t=>`<option value="${t}"${AF===t?' selected':''}>${esc(C[t].label)}</option>`).join('')}</select></label></div><div class="acts-feed" id="feed"><p class="none">Loading…</p></div>`;
+ document.getElementById('af').onchange=e=>{AF=e.target.value;renderActivities()};
  let qq=sb.from('ini_history').select('*').order('at',{ascending:false}).limit(400);if(AF){const js=Object.entries(JUNC).filter(([j,d])=>d[1]===AF||d[3]===AF).map(([j])=>j);qq=qq.in('tbl',[AF].concat(js))}
  const{data,error}=await qq;const f=document.getElementById('feed');if(!f)return;
  if(error){f.innerHTML=`<p class="none">${esc(navigator.onLine?'Couldn’t load activities: '+error.message:'Activities need a connection.')}</p>`;return}
@@ -405,5 +408,5 @@ async function boot(){
  sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){AUTHED=false;USER=null;showLogin()}else if(s&&(ev==='SIGNED_IN'||ev==='TOKEN_REFRESHED')&&(!AUTHED||USER!==s.user.id))setTimeout(()=>signedIn(s),0)});
 }
 document.getElementById('brandlogo').innerHTML=LOGO;
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 boot();

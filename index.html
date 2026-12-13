@@ -67,6 +67,11 @@ main{padding:0 max(18px,env(safe-area-inset-right,0px)) 80px max(18px,env(safe-a
 .srch .ico.on{color:var(--acc)}
 .plus{flex:none;width:44px;height:44px;border-radius:50%;background:var(--acc);color:#14110d;display:grid;place-items:center}
 .plus:hover{filter:brightness(1.08)}
+.rnd{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--mute);display:grid;place-items:center;padding:0}
+.rnd svg{width:20px;height:20px}
+.rnd:hover{color:var(--ink);background:var(--line);border-color:var(--edge)}
+.rnd.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .menu{display:none}
 .ico{border:0;background:none;width:34px;height:34px;border-radius:8px;color:var(--mute);font-size:18px;line-height:1;display:inline-grid;place-items:center;flex:none;padding:0;text-decoration:none}
 .ico:hover{background:var(--soft);color:var(--ink)}
