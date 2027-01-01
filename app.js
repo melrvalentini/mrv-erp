@@ -1,5 +1,5 @@
 'use strict';
-const INIV='18'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
+const INIV='19'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
 /* INI — VALENTINI manufacturing and customers. Data: Supabase tables copied from Directus. */
 const CFG={url:'https://tawsbbdlmzkigeusooiz.supabase.co',key:'sb_publishable_G62USD8x2PigApioMKbbTQ_nqYrnucH'};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'ini.auth'}});
@@ -394,10 +394,15 @@ const bomChip=b=>`<a class="vbom" href="#/c/bom/${encodeURIComponent(b.id)}">${e
 const textW=(t,px)=>{let w=0;for(const c of S_(t))w+=/[iljtfrI.,:;'|()![\]\/ -]/.test(c)?.27:/[mwMW@%]/.test(c)?.88:/[A-Z&]/.test(c)?.67:/\d/.test(c)?.6:.56;return w*px*1.02};
 function textLines(t,room,px,max){let n=1,c=0;const sp=.27*px;for(const w of S_(t).split(/\s+/)){const l=textW(w,px);if(c&&c+sp+l>room){n++;c=0}else if(c)c+=sp;if(l>room){n+=Math.ceil(l/room)-1;c=l%room}else c+=l}return Math.min(n,max)}
 const subT=(p,x)=>[p,pstock(p),x].filter(Boolean).join(' · ');
-/* in a window too low for it all, everything is drawn a little smaller, down to 82%, before the page has to scroll */
-function fitTree(root,spots,W,tall){let c=pictureTree(root,spots,W,tall);if(!c||c.T<=tall)return c;
- const z=Math.max(.82,tall/c.T);c=pictureTree(root,spots,W/z,tall/z)||c;c.size+=`;transform:scale(${z.toFixed(4)});transform-origin:0 0;margin-bottom:${(-c.T*(1-z)).toFixed(1)}px`;return c}
-function pictureTree(root,spots,W,tall){
+/* Full size when it fits. Otherwise a second column of inputs on the side that is too long, then everything a little smaller, down to 82%, then the page scrolls. */
+function fitTree(root,spots,W,tall){let best=null;
+ for(const wide of[1,0])for(const z of[1,.97,.94,.91,.88,.85,.82])for(const two of[{},{r:1},{l:1},{l:1,r:1}]){
+  const c=pictureTree(root,spots,W/z,tall/z,two);if(!c)continue;
+  const many=two.l||two.r,fits=c.T*z<=tall;
+  if(fits&&(!wide||!many||c.pw>=360)||(!wide&&(z===1&&!many||many||best)&&(!best||c.T*z<best.T*best.z-1)))best=Object.assign(c,{z,fits});
+  if(best&&best.fits){if(z<1)best.size+=`;transform:scale(${z});transform-origin:0 0;margin-bottom:${(-best.T*(1-z)).toFixed(1)}px`;return best}}
+ if(best&&best.z<1)best.size+=`;transform:scale(${best.z});transform-origin:0 0;margin-bottom:${(-best.T*(1-best.z)).toFixed(1)}px`;return best}
+function pictureTree(root,spots,W,tall,two){
  const GAP=8,kids=root?root.kids.slice():[],inTree=new Set();(function w(n){if(n){inTree.add(n.p);n.kids.forEach(k=>w(k.n))}})(root);
  const sd={l:[],r:[]};
  for(const s of spots){const i=kids.findIndex(k=>k.n.p===S_(s.p));const k=i>=0?kids.splice(i,1)[0]:null;
@@ -407,20 +412,21 @@ function pictureTree(root,spots,W,tall){
  const deep=a=>a.some(x=>x.n.kids.length);
  const first=hidden.filter(x=>x.n.kids.length);const ds=deep(sd.r)||!deep(sd.l)?'r':'l';
  const dl=deep(sd.l)||(first.length&&ds==='l'),dr=deep(sd.r)||(first.length&&ds==='r');
- let z=null,pw=0;for(const t of[{c:176,o:160,g:34,e:40,m:380},{c:160,o:150,g:26,e:26,m:340},{c:146,o:140,g:22,e:18,m:300}]){pw=W-2*(t.c+t.e)-(dl?t.o+t.g:0)-(dr?t.o+t.g:0);if(pw>=t.m){z=t;break}}
+ let z=null,pw=0;for(const t of[{c:176,o:160,g:34,e:40,m:380},{c:160,o:150,g:26,e:26,m:340},{c:146,o:140,g:22,e:18,m:300}]){pw=W-2*(t.c+t.e)-(dl?t.o+t.g:0)*(two.l?2:1)-(dr?t.o+t.g:0)*(two.r?2:1);if(pw>=t.m){z=t;break}}
  if(!z)return null;
  /* the picture takes the height that is free: bigger on a big screen, smaller in a low window */
  const FIN=root&&root.b?114:78,big=Math.min(760,Math.max(300,(tall-FIN-42)/PR)),spare=Math.max(0,pw-big);pw=Math.min(pw,big);const ph=pw*PR,e=z.e+Math.min(60,spare/2),x0=Math.max(0,spare/2-60);
- const picX=x0+(dl?z.o+z.g:0)+z.c+e;
- /* sizes */
+ const picX=x0+(dl?z.o+z.g:0)*(two.l?2:1)+z.c+e;
+ /* sizes; a long BOM name may reach into the gap next to the column, and takes two lines when that isn't enough */
+ const chipW=d=>z.o-(d-1)*16+(d===1?z.g-4:0);
  const size=x=>{x.h=Math.ceil(16+textLines(pname(x.n.p),z.c-24-(x.out?0:qRoom(x.q)+2),13,3)*16.5+15*textLines(subT(x.n.p),z.c-18,11,2)+(x.out?15:0));x.rows=[];
-  (function add(n,d){if(!n.kids.length)return;x.rows.push({chip:n.b,d,h:26});n.kids.forEach(k=>{const w=z.o-(d-1)*16;x.rows.push({k,d,w,h:Math.ceil(13+textLines(pname(k.n.p),w-20-qRoom(k.q),12,3)*15+14*textLines(subT(k.n.p),w-14,11,2))});add(k.n,d+1)})})(x.n,1);
+  (function add(n,d){if(!n.kids.length)return;x.rows.push({chip:n.b,d,h:textW(bomTitle(n.b),12)>chipW(d)-14?41:26});n.kids.forEach(k=>{const w=z.o-(d-1)*16;x.rows.push({k,d,w,h:Math.ceil(13+textLines(pname(k.n.p),w-20-qRoom(k.q),12,3)*15+14*textLines(subT(k.n.p),w-14,11,2))});add(k.n,d+1)})})(x.n,1);
   x.H=x.rows.reduce((a,r)=>a+r.h+GAP,-GAP);if(!x.rows.length)x.H=0;return x};
  [...sd.l,...sd.r,...hidden].forEach(size);
  /* cards sit level with their spot; each column of inputs sits level with its card. Both are kept apart and inside the height, on their own */
- const pack=(a,k,up,dn,d,H)=>{let b=-GAP;for(const x of a){x[k]=Math.max(d(x),b+GAP+up(x));b=x[k]+dn(x)}if(b>H){let l=H+GAP;for(const x of a.slice().reverse()){x[k]=Math.min(x[k],l-GAP-dn(x));l=x[k]-up(x)}}};
+ const pack=(a,k,up,dn,d,H,from=0)=>{let b=from-GAP;for(const x of a){x[k]=Math.max(d(x),b+GAP+up(x));b=x[k]+dn(x)}if(b>H){let l=H+GAP;for(const x of a.slice().reverse()){x[k]=Math.min(x[k],l-GAP-dn(x));l=x[k]-up(x)}}};
  const capH=x=>x.h/2+(x.cap?26:0),half=x=>x.h/2,half2=x=>x.H/2,cols=a=>a.filter(x=>x.H);
- const need=a=>a.reduce((t,x)=>t+capH(x)+half(x)+GAP,-GAP),needC=a=>cols(a).reduce((t,x,i)=>t+x.H+GAP+(x.sep=i?12:0),-GAP);
+ const need=a=>a.reduce((t,x)=>t+capH(x)+half(x)+GAP,-GAP),needC=a=>a.reduce((t,x,i)=>t+x.H+GAP+(x.sep=i?12:0),-GAP);
  sd.l.sort((a,b)=>a.s.y-b.s.y);sd.r.sort((a,b)=>a.s.y-b.s.y);
  const put=(k,x)=>{x.cap=!sd[k].some(y=>!y.s);sd[k].push(x)};
  first.forEach(x=>put(ds,x));
@@ -428,8 +434,15 @@ function pictureTree(root,spots,W,tall){
  /* the final product and its BOM name sit under the picture; the inputs may run down beside it where they're clear of it */
  const cw=Math.max(200,textW(root?pname(root.p):'',15)*1.06+34),bw=root&&root.b?Math.min(W,textW(bomTitle(root.b),12)+24):0,fw=Math.max(cw,bw)/2,cx=Math.min(Math.max(picX+pw/2,fw),W-fw),fl=cx-fw,fr=cx+fw;
  const low={l:root&&picX-e-z.c-z.g<fl-12?FIN:0,r:root&&picX+pw+e+z.c+z.g>fr+12?FIN:0};
- const H=Math.max(ph,need(sd.l),need(sd.r),needC(sd.l)-low.l,needC(sd.r)-low.r),off=(H-ph)/2;
- for(const k of['l','r']){pack(sd[k],'y',capH,half,x=>x.s?off+x.s.y*ph:-Infinity,H);pack(cols(sd[k]),'cy',x=>half2(x)+x.sep,half2,x=>x.y,H+low[k])}
+ /* with two columns on a side, the first or last part's inputs take the outer one; its line passes above or below the inner one */
+ const inn={},outr={};for(const k of['l','r']){const a=inn[k]=cols(sd[k]);if(!two[k])continue;if(a.length<2)return null;
+  const all=a.reduce((t,x)=>t+x.H,0),F=a[0],L=a[a.length-1];outr[k]=Math.max(F.H,all-F.H)<=Math.max(L.H,all-L.H)?F:L;outr[k].top=outr[k]===F;inn[k]=a.filter(x=>x!==outr[k])}
+ let H=Math.max(ph,need(sd.l),need(sd.r),needC(inn.l)-low.l,needC(inn.r)-low.r,...['l','r'].filter(k=>outr[k]).map(k=>outr[k].H-low[k])),off=0;
+ for(let t=0;t<14;t++){off=(H-ph)/2;let over=0;
+  for(const k of['l','r']){const o=outr[k];pack(sd[k],'y',capH,half,x=>x.s?off+x.s.y*ph:-Infinity,H);
+   const a=o&&o.top?o.y+14:0,b=o&&!o.top?o.y-14:H+low[k];over=Math.max(over,needC(inn[k])-(b-a));
+   pack(inn[k],'cy',x=>half2(x)+x.sep,half2,x=>x.y,b,a);if(o)pack([o],'cy',half2,half2,x=>x.y,H+low[k])}
+  if(over<=.01)break;H+=over+.05}
  const f=n=>+n.toFixed(1),box=(x,y,w,h)=>`left:${f(x)}px;top:${f(y)}px;width:${f(w)}px;height:${f(h)}px`;
  const T=Math.ceil(H+(root?FIN+2:10));
  const svg=(c,b)=>`<svg class="${c}" width="${f(W)}" height="${T}" viewBox="0 0 ${f(W)} ${T}" fill="none" aria-hidden="true">${b}</svg>`;
@@ -443,16 +456,15 @@ function pictureTree(root,spots,W,tall){
    let b='';if(x.s){const dx=picX+x.s.x*pw,dy=off+x.s.y*ph,pe=go?dx+g*8:l?picX:picX+pw,m=(pe+edge)/2;
     b=svg('vln',`<path d="M${f(dx+g*8)} ${f(dy)}H${f(pe)}${Math.abs(dy-x.y)<1?`H${f(edge)}`:`C${f(m)} ${f(dy)} ${f(m)} ${f(x.y)} ${f(edge)} ${f(x.y)}`}"/><circle class="o" cx="${f(dx)}" cy="${f(dy)}" r="7.5"/><circle class="i" cx="${f(dx)}" cy="${f(dy)}" r="3"/>`)}
    out+=`<a class="vp" href="${plink(x.n.p)}">${b}${card('vk'+(x.s?' seen':'')+(x.out?' dash':''),x.n,x.out?undefined:x.q??null,box(cx0,x.y-x.h/2,z.c,x.h),x.out?'not in the BOM':'')}</a>`;
-   let y=x.cy-x.H/2;const par=[];for(const r of x.rows){const inx=near+g*(r.d-1)*16;
-    if(r.chip){/* a long BOM name may reach into the gap next to the column */
-     const own=z.o-(r.d-1)*16,w=Math.min(own+(r.d===1?z.g-4:0),textW(bomTitle(r.chip),12)+24),lx=l?Math.max(inx-w,inx-own):inx-Math.max(0,w-own);out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(r.chip.id)}" title="${esc(bomTitle(r.chip))}" style="${box(lx,y,w,26)}">${esc(bomTitle(r.chip))}</a>`}
+   let y=x.cy-x.H/2;const par=[],o2=x===outr[k]?z.o+z.g:0,nr=near+g*o2;for(const r of x.rows){const inx=nr+g*(r.d-1)*16;
+    if(r.chip){const own=z.o-(r.d-1)*16,t2=r.h>26,w=t2?chipW(r.d):Math.min(chipW(r.d),textW(bomTitle(r.chip),12)+24),lx=l?Math.max(inx-w,inx-own):inx-Math.max(0,w-own);out+=`<a class="vbom${t2?' two':''}" href="#/c/bom/${encodeURIComponent(r.chip.id)}" title="${esc(bomTitle(r.chip))}" style="${box(lx,y,w,r.h)}">${esc(bomTitle(r.chip))}</a>`}
     else{const c=y+r.h/2;out+=`<a class="vp" href="${plink(r.k.n.p)}">${card('vk sm',r.k.n,r.k.q,box(l?inx-r.w:inx,y,r.w,r.h))}</a>`;
-     if(r.d===1){const m=(near+far)/2;lines+=`<path d="M${f(near)} ${f(c)}C${f(m)} ${f(c)} ${f(m)} ${f(x.y)} ${f(far)} ${f(x.y)}${go?`H${f(far-g*go)}`:''}"/>`}else lines+=`<path d="M${f(inx-g*8)} ${f(par[r.d-1])}V${f(c)}H${f(inx)}"/>`;par[r.d]=y+r.h}
+     if(r.d===1){const fx=o2?near+g*z.o:far,m=(nr+fx)/2;lines+=`<path d="M${f(nr)} ${f(c)}C${f(m)} ${f(c)} ${f(m)} ${f(x.y)} ${f(fx)} ${f(x.y)}${go||o2?`H${f(far-g*go)}`:''}"/>`}else lines+=`<path d="M${f(inx-g*8)} ${f(par[r.d-1])}V${f(c)}H${f(inx)}"/>`;par[r.d]=y+r.h}
     y+=r.h+GAP}}}
  if(root){const ty=H+28;out+=`<a class="vk fin" href="${plink(root.p)}" style="${box(cx-cw/2,ty,cw,50)}">${esc(pname(root.p))}<small>${esc(subT(root.p))}</small></a>`;
   if(root.b){lines+=`<path d="M${f(cx)} ${f(ty+50)}v10"/>`;out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(root.b.id)}" style="${box(cx-bw/2,ty+60,bw,26)}">${esc(bomTitle(root.b))}</a>`}}
  const top=Math.min(off,...[...sd.l,...sd.r].map(x=>Math.min(x.y-x.h/2-(x.cap?22:0),x.H?x.cy-x.H/2:Infinity)));
- return{T:T-top,pic:box(picX,off,pw,ph),html:svg('vcn',lines)+out,size:`width:${f(W)}px;height:${T}px;margin-top:${f(-top)}px`}}
+ return{T:T-top,pw,pic:box(picX,off,pw,ph),html:svg('vcn',lines)+out,size:`width:${f(W)}px;height:${T}px;margin-top:${f(-top)}px`}}
 const PR=1540/1140; // height to width of the pictures
 /* room kept beside a name for its quantity: one character needs less */
 const qRoom=q=>q==null||num(q).length<2?22:30;
