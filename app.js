@@ -1,5 +1,5 @@
 'use strict';
-const INIV='24'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
+const INIV='25'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
 /* INI — VALENTINI manufacturing and customers. Data: Supabase tables copied from Directus. */
 const CFG={url:'https://tawsbbdlmzkigeusooiz.supabase.co',key:'sb_publishable_G62USD8x2PigApioMKbbTQ_nqYrnucH'};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'ini.auth'}});
@@ -470,6 +470,15 @@ function bestTree(n,W,P,max=136){let b=null;for(const w of[136,126,118,110,102,9
 const CW=156,LW=204,STEP=18,ROWG=16;
 const lineH=(n,q)=>10+15*textLines(pname(n.p)+' '+subN(n),LW-24-qRoom(q),11.8,4);
 const listRow=(r,t,h)=>`<a class="vpr" href="${plink(r.n.p)}" style="top:${t.toFixed(1)}px;height:${h}px"><em>${esc(pname(r.n.p))} <i>${esc(subN(r.n))}</i></em>${qtyH(r.q)}</a>`;
+/* The line from a card to its spot: faint at the card, full at the dot, which glows a little. Drawn in a box no bigger than the line, so moving and fading stay light. */
+function spotSvg(d,dx,dy){let x=0,y=0;const P=[],f=n=>+n.toFixed(1);for(const[,c,v]of d.matchAll(/([MLHVC])([^A-Z]*)/g)){const n=v.trim().split(/[ ,]+/).map(Number);if(c==='H')P.push([x=n[0],y]);else if(c==='V')P.push([x,y=n[0]]);else for(let i=0;i<n.length;i+=2)P.push([x=n[i],y=n[i+1]])}
+ const far=p=>Math.hypot(p[0]-dx,p[1]-dy),z=P[P.length-1],e=far(P[0])>far(z)?P[0]:z,X=P.map(p=>p[0]).concat(dx-28,dx+28),Y=P.map(p=>p[1]).concat(dy-28,dy+28),l=Math.floor(Math.min(...X)),t=Math.floor(Math.min(...Y)),w=Math.ceil(Math.max(...X))-l,h=Math.ceil(Math.max(...Y))-t,id=Math.round(dx*10)+'_'+Math.round(dy*10);
+ const stops=a=>a.map(([o,v],i)=>`<stop offset="${o}" stop-color="#ebe7e0" stop-opacity="${v}"/>`).join('');
+ return`<svg class="vln" style="left:${l}px;top:${t}px" width="${w}" height="${h}" viewBox="${l} ${t} ${w} ${h}" fill="none" aria-hidden="true"><defs><linearGradient id="vl${id}" gradientUnits="userSpaceOnUse" x1="${f(e[0])}" y1="${f(e[1])}" x2="${f(dx)}" y2="${f(dy)}">${stops([[0,.16],[.25,.27],[.5,.46],[.75,.71],[1,1]])}</linearGradient><radialGradient id="vg${id}" gradientUnits="userSpaceOnUse" cx="${f(dx)}" cy="${f(dy)}" r="27">${stops([[0,.3],[.3,.22],[.55,.09],[.8,.02],[1,0]])}</radialGradient></defs><circle class="g" cx="${f(dx)}" cy="${f(dy)}" r="27" fill="url(#vg${id})"/><path d="${d}" stroke="url(#vl${id})"/><circle class="o" cx="${f(dx)}" cy="${f(dy)}" r="7"/><circle class="i" cx="${f(dx)}" cy="${f(dy)}" r="3.4"/></svg>`}
+/* Which tree a box or a line belongs to: one tree per card next to the picture. What a shared BOM takes in belongs to every tree that uses it, first the one it's drawn in. */
+function treeTags(root,more=[]){const N=new Map(),C=new Map(),add=(M,n,g)=>{M.has(n)||M.set(n,new Set());M.get(n).add(g)},go=(n,g)=>{add(N,n,g);add(C,n,g);n.kids.forEach(k=>go(k.n,g))};
+ (root?root.kids.map(k=>k.n):[]).concat(more).forEach(go);for(let i=0;i<3;i++)for(const[n,s]of[...N])if(n.like)for(const g of s){add(C,n.like,g);n.like.kids.forEach(k=>go(k.n,g))}
+ const t=M=>n=>M.has(n)?` data-g="${[...M.get(n)].join(' ')}"`:'';return{n:t(N),c:t(C)}}
 function trees(n){
  const move=(a,u,t)=>a.map(i=>i.k==='s'?{...i,p:i.p.map(([x,y])=>[x+u,y+t])}:{...i,u:i.u+u,t:i.t+t});
  const prune=a=>{a.sort((x,y)=>x.w-y.w||x.h-y.h);let m=1e9;return a.filter(x=>x.h<m-4&&(m=x.h,true))};
@@ -479,10 +488,10 @@ function trees(n){
   for(const s of stack(k.n)){const[cw,ch]=chipOf(k.n),x=CW+STEP;
    /* beside */
    {const y=s.at,top=Math.min(0,y-c.h/2,y-ch/2),one=s.ends.length===1,sx=x+cw+(one?STEP:STEP+14),h=Math.max(s.h,y+c.h/2,y+ch/2)-top;
-    res.push({w:sx+s.w,h,at:y-top,a:[...move([c],0,y-c.h/2-top),{k:'b',n:k.n,u:x,t:y-ch/2-top,w:cw,h:ch},{k:'s',p:[[CW,y-top],[x,y-top]]},...joins(x+cw,y-top,sx,s.ends.map(e=>e-top)),...move(s.a,sx,-top)]})}
+    res.push({w:sx+s.w,h,at:y-top,a:[...move([c],0,y-c.h/2-top),{k:'b',n:k.n,u:x,t:y-ch/2-top,w:cw,h:ch},{k:'s',of:k.n,p:[[CW,y-top],[x,y-top]]},...joins(x+cw,y-top,sx,s.ends.map(e=>e-top)).map(j=>({...j,in:k.n})),...move(s.a,sx,-top)]})}
    /* under */
    {const w1=Math.min(textW(bomTitle(k.n.b),12)+24,CW+60),t1=c.h+8,t2=t1+26+12,sx=26;
-    res.push({w:Math.max(CW,8+w1,sx+s.w),h:t2+s.h,at:c.h/2,a:[c,{k:'b',n:k.n,u:8,t:t1,w:w1,h:26,low:1},{k:'s',p:[[16,c.h],[16,t1]]},{k:'s',p:[[13,t1+26],[13,t2+s.ends[s.ends.length-1]]]},...s.ends.map(e=>({k:'s',p:[[13,t2+e],[sx,t2+e]]})),...move(s.a,sx,t2)]})}}
+    res.push({w:Math.max(CW,8+w1,sx+s.w),h:t2+s.h,at:c.h/2,a:[c,{k:'b',n:k.n,u:8,t:t1,w:w1,h:26,low:1},{k:'s',of:k.n,p:[[16,c.h],[16,t1]]},{k:'s',in:k.n,p:[[13,t1+26],[13,t2+s.ends[s.ends.length-1]]]},...s.ends.map(e=>({k:'s',in:k.n,p:[[13,t2+e],[sx,t2+e]]})),...move(s.a,sx,t2)]})}}
   return prune(res)};
  const joins=(x0,y,x1,ends)=>{if(ends.length===1)return[{k:'s',p:[[x0,y],[x1,ends[0]]]}];const b=x0+STEP,lo=Math.min(y,...ends),hi=Math.max(y,...ends);return[{k:'s',p:[[x0,y],[b,y]]},{k:'s',p:[[b,lo],[b,hi]]},...ends.map(e=>({k:'s',p:[[b,e],[x1,e]]}))]};
  /* the one with a point on the picture comes last, so that its line passes under the others */
@@ -522,35 +531,36 @@ function pictureTree(root,spots,W0,tall){
  const f=n=>+n.toFixed(1),box=(x,y,w,h)=>`left:${f(x)}px;top:${f(y)}px;width:${f(w)}px;height:${f(h)}px`;
  const svg=(c,b)=>`<svg class="${c}" width="${f(W)}" height="${T}" viewBox="0 0 ${f(W)} ${T}" fill="none" aria-hidden="true">${b}</svg>`;
  const card=(c,n,q,st,x)=>`<span class="${c}${q!==undefined&&qRoom(q)<30?' nq':''}" style="${st}"><em>${esc(pname(n.p))}</em>${q===undefined?'':qtyH(q)}<small>${esc(subN(n))}</small>${x?`<small>${x}</small>`:''}</span>`;
- const spotL=(s,d)=>{const dx=picX+s.x*pw,dy=off+s.y*ph;return svg('vln',`<path d="${d(dx,dy)}"/><circle class="o" cx="${f(dx)}" cy="${f(dy)}" r="7.5"/><circle class="i" cx="${f(dx)}" cy="${f(dy)}" r="3"/>`)};
- const chipB=(b,st,two)=>`<a class="vbom${two?' two':''}" href="#/c/bom/${encodeURIComponent(b.id)}" title="${esc(bomTitle(b))}" style="${st}">${esc(bomTitle(b))}</a>`;
+ const spotL=(s,d)=>{const dx=picX+s.x*pw,dy=off+s.y*ph;return spotSvg(d(dx,dy),dx,dy)};
+ const chipB=(b,st,two,g='')=>`<a class="vbom${two?' two':''}"${g} href="#/c/bom/${encodeURIComponent(b.id)}" title="${esc(bomTitle(b))}" style="${st}">${esc(bomTitle(b))}</a>`;
  const reach=(l,edge,y)=>(dx,dy)=>{const g=l?-1:1,pe=l?picX:picX+pw,a=pe+g*10,b=l?Math.max(edge,picX-e):Math.min(edge,picX+pw+e),m=(a+b)/2;return`M${f(dx+g*8)} ${f(dy)}H${f(a)}${Math.abs(dy-y)<1?'':`C${f(m)} ${f(dy)} ${f(m)} ${f(y)} ${f(b)} ${f(y)}`}H${f(edge)}`};
- let out='',lines='';const items=[],it=(k,n,x,y,w,h,o)=>items.push({k,n,x,y,w,h,...o}),at=new Map(),chipAt=new Map(),ln=p=>{lines+=`<path d="M${p.map(([x,y])=>f(x)+' '+f(y)).join('L')}"/>`};
+ const G=treeTags(root,sd.l.concat(sd.r,tp||[]).filter(x=>!root||!root.kids.some(k=>k.n===x.n)).map(x=>x.n));
+ let out='',lines='';const items=[],it=(k,n,x,y,w,h,o)=>items.push({k,n,x,y,w,h,...o}),at=new Map(),chipAt=new Map(),ln=(p,g='')=>{lines+=`<path${g} d="M${p.map(([x,y])=>f(x)+' '+f(y)).join('L')}"/>`};
  for(const k of['l','r']){const l=k==='l',g=l?-1:1,edge=l?picX-e:picX+pw+e,a=sd[k],big=need[k].big,bot=T-4;
   /* the trees, each around the height of its spot; then the cards, each within the height of its own tree */
   let b=A-OUT;for(const x of big){const want=x.s?off+x.s.y*ph-x.t.s.at:0;x.top=Math.max(want,b+OUT);b=x.top+x.t.h}let u=bot+OUT;for(const x of big.slice().reverse()){x.top=Math.min(x.top,u-OUT-x.t.h);u=x.top}
   b=A-INN;for(const x of a){const c=x.cap?24:0,y=x.s?off+x.s.y*ph:0,half=x.h/2;x.y=Math.max(x.t?Math.min(Math.max(y,x.top+half),x.top+Math.max(half,x.t.h-half)):y,b+INN+c+half);b=x.y+half}
   u=bot+INN;for(const x of a.slice().reverse()){x.y=Math.min(x.y,u-INN-x.h/2);u=x.y-x.h/2-(x.cap?24:0)}
   for(const x of a){const cx=l?edge-x.w:edge;if(x.cap)out+=`<span class="vcap2" style="left:${f(cx)}px;top:${f(x.y-x.h/2-22)}px">Not visible from this side</span>`;
-   it('p',x.n,cx,x.y-x.h/2,x.w,x.h);out+=`<a class="vp" href="${plink(x.n.p)}">${x.s?spotL(x.s,reach(l,edge,x.y)):''}${card('vk'+(x.s?' seen':'')+(x.out?' dash':''),x.n,x.out?undefined:x.q??null,box(cx,x.y-x.h/2,x.w,x.h),x.out?'not in the BOM':'')}</a>`;
+   it('p',x.n,cx,x.y-x.h/2,x.w,x.h);out+=`<a class="vp"${G.n(x.n)} href="${plink(x.n.p)}">${x.s?spotL(x.s,reach(l,edge,x.y)):''}${card('vk'+(x.s?' seen':'')+(x.out?' dash':''),x.n,x.out?undefined:x.q??null,box(cx,x.y-x.h/2,x.w,x.h),x.out?'not in the BOM':'')}</a>`;
    if(!x.t)continue;
    const o=x.t,[cw,ch]=o.chip,far=edge+g*PW,X=(v,w=0)=>l?far-LINK-v-w:far+LINK+v,y0=x.top,cy=Math.min(Math.max(x.y,y0+ch/2),y0+o.h-ch/2),m=far+g*LINK*.55;
-   lines+=`<path d="M${f(far)} ${f(x.y)}${Math.abs(x.y-cy)<1?'':`H${f(m)}V${f(cy)}`}H${f(X(0))}"/>`;
+   lines+=`<path${G.n(x.n)} d="M${f(far)} ${f(x.y)}${Math.abs(x.y-cy)<1?'':`H${f(m)}V${f(cy)}`}H${f(X(0))}"/>`;
    const all=[{k:'b',n:x.n,u:0,t:cy-y0-ch/2,w:cw,h:ch},...o.joins(cw,cy-y0,o.sx,o.s.ends.map(v=>v-o.top)),...o.move(o.s.a,o.sx,-o.top)];
-   for(const i of all){if(i.k==='s'){ln(i.p.map(([p,q])=>[X(p),y0+q]));continue}const px=X(i.u,i.w),py=y0+i.t;it(i.k,i.n,px,py,i.w,i.h,i);
-    if(i.k==='b'){chipAt.set(i.n,{x:px,y:py,w:i.w,h:i.h,low:i.low,l});out+=chipB(i.n.b,box(px,py,i.w,i.h),i.h>26)}
-    else if(i.k==='l'){let t=0;out+=`<div class="vpl" style="${box(px,py,i.w,i.h)}">${i.list.map((r,j)=>{const h=i.hs[j],v=listRow(r,t,h);t+=h;return v}).join('')}</div>`}
+   for(const i of all){if(i.k==='s'){ln(i.p.map(([p,q])=>[X(p),y0+q]),i.in?G.c(i.in):G.n(i.of||x.n));continue}const px=X(i.u,i.w),py=y0+i.t;it(i.k,i.n,px,py,i.w,i.h,i);
+    if(i.k==='b'){chipAt.set(i.n,{x:px,y:py,w:i.w,h:i.h,low:i.low,l});out+=chipB(i.n.b,box(px,py,i.w,i.h),i.h>26,G.c(i.n))}
+    else if(i.k==='l'){let t=0;out+=`<div class="vpl"${G.c(i.of)} style="${box(px,py,i.w,i.h)}">${i.list.map((r,j)=>{const h=i.hs[j],v=listRow(r,t,h);t+=h;return v}).join('')}</div>`}
     else{at.set(i.n,{x:px,y:py,w:i.w,h:i.h,l});const sp=i.n.s&&(sideOf(i.n.s)==='l')===l?i.n.s:null;
-     out+=`<a class="vp" href="${plink(i.n.p)}">${sp?spotL(sp,reach(l,l?px+i.w:px,py+i.h-9)):''}${card('vk sm'+(sp?' seen':''),i.n,i.q,box(px,py,i.w,i.h))}</a>`}}}}
+     out+=`<a class="vp"${G.n(i.n)} href="${plink(i.n.p)}">${sp?spotL(sp,reach(l,l?px+i.w:px,py+i.h-9)):''}${card('vk sm'+(sp?' seen':''),i.n,i.q,box(px,py,i.w,i.h))}</a>`}}}}
  if(tp){const y0=band-14,ty=y0-tp.t.hp,hX=picX+tp.s.x*pw,X=u=>hX+u-5e3;
-  for(const[a,b,c,d]of tp.t.segs)ln([[X(a),y0-b],[X(c),y0-d]]);
-  for(const c of tp.t.cards){it('c',c.k.n,X(c.u),y0-c.t-c.h,c.w,c.h);at.set(c.k.n,{x:X(c.u),y:y0-c.t-c.h,w:c.w,h:c.h,top:1});out+=`<a class="vp" href="${plink(c.k.n.p)}">${card('vk sm'+(c.w<118?' col':''),c.k.n,c.k.q,box(X(c.u),y0-c.t-c.h,c.w,c.h))}</a>`}
-  for(const c of tp.t.chips)it('b',c.n,X(c.u),y0-c.t-c.h,c.w,c.h),out+=chipB(c.b,box(X(c.u),y0-c.t-c.h,c.w,c.h),c.two||c.strip);
-  it('p',tp.n,hX-tp.w/2,ty,tp.w,tp.t.hp);out+=`<a class="vp" href="${plink(tp.n.p)}">${spotL(tp.s,(dx,dy)=>`M${f(dx)} ${f(y0)}V${f(dy-8)}`)}${card('vk seen',tp.n,tp.out?undefined:tp.q??null,box(hX-tp.w/2,ty,tp.w,tp.t.hp))}</a>`}
+  for(const[a,b,c,d]of tp.t.segs)ln([[X(a),y0-b],[X(c),y0-d]],G.n(tp.n));
+  for(const c of tp.t.cards){it('c',c.k.n,X(c.u),y0-c.t-c.h,c.w,c.h);at.set(c.k.n,{x:X(c.u),y:y0-c.t-c.h,w:c.w,h:c.h,top:1});out+=`<a class="vp"${G.n(c.k.n)} href="${plink(c.k.n.p)}">${card('vk sm'+(c.w<118?' col':''),c.k.n,c.k.q,box(X(c.u),y0-c.t-c.h,c.w,c.h))}</a>`}
+  for(const c of tp.t.chips)it('b',c.n,X(c.u),y0-c.t-c.h,c.w,c.h),out+=chipB(c.b,box(X(c.u),y0-c.t-c.h,c.w,c.h),c.two||c.strip,G.c(c.n));
+  it('p',tp.n,hX-tp.w/2,ty,tp.w,tp.t.hp);out+=`<a class="vp"${G.n(tp.n)} href="${plink(tp.n.p)}">${spotL(tp.s,(dx,dy)=>`M${f(dx)} ${f(y0)}V${f(dy-8)}`)}${card('vk seen',tp.n,tp.out?undefined:tp.q??null,box(hX-tp.w/2,ty,tp.w,tp.t.hp))}</a>`}
  /* from a BOM that is drawn once to the other products it makes: along the outside, over the top when it goes to the row there or to the other side */
  const rail=l=>l?mx-sl+8:mx+sr-8;
  for(const[n,p]of at)if(n.like){const c=chipAt.get(n.like);if(!c)continue;const l=c.l,cm=c.x+c.w/2,my=c.y+c.h/2,far=p.top||p.l!==l,py=p.y+p.h/2,own=at.get(n.like),up=Math.min(c.y,own?own.y:c.y)-8;
-  lines+=`<path d="${c.low?`M${f(l?c.x:c.x+c.w)} ${f(my)}`:`M${f(cm)} ${f(c.y)}V${f(up)}`}H${f(rail(l))}${far?`V4${p.top?`H${f(p.x+p.w/2)}V${f(p.y)}`:`H${f(rail(p.l))}`}`:''}${p.top?'':`V${f(py)}H${f(p.l?p.x:p.x+p.w)}`}"/>`}
+  lines+=`<path${G.n(n)} d="${c.low?`M${f(l?c.x:c.x+c.w)} ${f(my)}`:`M${f(cm)} ${f(c.y)}V${f(up)}`}H${f(rail(l))}${far?`V4${p.top?`H${f(p.x+p.w/2)}V${f(p.y)}`:`H${f(rail(p.l))}`}`:''}${p.top?'':`V${f(py)}H${f(p.l?p.x:p.x+p.w)}`}"/>`}
  if(root){const cw=Math.max(170,textW(pname(root.p),15)*1.06+34),ty=Math.min(off+ph+30,T-FIN+30);it('root',root,mx-cw/2,ty,cw,50);out+=`<a class="vk fin" href="${plink(root.p)}" style="${box(mx-cw/2,ty,cw,50)}">${esc(pname(root.p))}<small>${esc(subT(root.p))}</small></a>`;
   if(root.b){const bw=Math.min(pw+2*e-8,textW(bomTitle(root.b),12)+24);lines+=`<path d="M${f(mx)} ${f(ty+50)}v8"/>`;it('b',root,mx-bw/2,ty+58,bw,26);out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(root.b.id)}" style="${box(mx-bw/2,ty+58,bw,26)}">${esc(bomTitle(root.b))}</a>`}}
  return{T,W,mx,pw,items,py:off+ph/2,pic:box(picX,off,pw,ph),html:svg('vcn',lines)+out,size:`width:${f(W)}px;height:${T}px`}}
@@ -593,28 +603,28 @@ function drawScene(S,W0,tall,pad,fix){
  const{B,L}=S,pw=L.pw,ph=pw*PR,xs=B.flatMap(o=>[o.x-o.w/2,o.x+o.w/2]).concat(-pw/2,pw/2),lo=Math.min(...xs),hi=Math.max(...xs),anyLike=B.some(o=>o.n&&o.n.like),sl=26-lo+pad,sr=26+hi+pad;
  const T=L.up+L.down,z0=Math.min(1.6,tall/T),z=Math.abs(z0-1)<.02&&z0>=1?1:z0,W=fix?fix.W:Math.max(W0/z,sl+sr),mx=fix?fix.mx:2*Math.max(sl,sr)<=W?W/2:sl+(W-sl-sr)/2,my=L.up,f=n=>+n.toFixed(1);
  const P=o=>({l:mx+o.x-o.w/2,r:mx+o.x+o.w/2,t:my+o.y-o.h/2,b:my+o.y+o.h/2,x:mx+o.x,y:my+o.y}),box=o=>`left:${f(mx+o.x-o.w/2)}px;top:${f(my+o.y-o.h/2)}px;width:${f(o.w)}px;height:${f(o.h)}px`;
- const svg=(c,b)=>`<svg class="${c}" width="${f(W)}" height="${T}" viewBox="0 0 ${f(W)} ${T}" fill="none" aria-hidden="true">${b}</svg>`;let lines='';const ln=p=>{lines+=`<path d="M${p.map(([x,y])=>f(x)+' '+f(y)).join('L')}"/>`},cl=(v,a,b)=>Math.min(Math.max(v,a),b);
- const join=(A,K,o)=>{const a=P(A),k=P(K),over=k.b<=a.t-4,under=k.t>=a.b+4,g=o<0?-1:1;
+ const G=treeTags(S.root,B.filter(o=>o.out).map(o=>o.n)),svg=(c,b)=>`<svg class="${c}" width="${f(W)}" height="${T}" viewBox="0 0 ${f(W)} ${T}" fill="none" aria-hidden="true">${b}</svg>`;let lines='';const lineOf=(p,g='')=>{lines+=`<path${g} d="M${p.map(([x,y])=>f(x)+' '+f(y)).join('L')}"/>`},cl=(v,a,b)=>Math.min(Math.max(v,a),b);
+ const join=(A,K,o)=>{const ln=p=>lineOf(p,K.kind==='l'?G.c(A.n):G.n(K.n));const a=P(A),k=P(K),over=k.b<=a.t-4,under=k.t>=a.b+4,g=o<0?-1:1;
   /* a row above or below: into the card from that side */
   if((over||under)&&S.row.has(K.key)){const y=over?a.t-Math.min(7,(a.t-k.b)/2):a.b+Math.min(7,(k.t-a.b)/2);return ln([[a.x,over?a.t:a.b],[a.x,y],[k.x,y],[k.x,over?k.b:k.t]])}
   if(k.l-a.r>=6||a.l-k.r>=6){const d=k.l-a.r>=6?1:-1,s=d>0?a.r:a.l,e=d>0?k.l:k.r,m=s+d*Math.min(18,Math.abs(e-s)/2);return ln([[s,a.y],[m,a.y],[m,k.y],[e,k.y]])}
   const e=g>0?k.l:k.r,bx=e-g*13,s=cl(bx,a.l+4,a.r-4);
   if(Math.abs(s-bx)<1)return ln([[s,under?a.b:a.t],[s,k.y],[e,k.y]]);
   const x=Math.max(a.l,k.l)<Math.min(a.r,k.r)?(Math.max(a.l,k.l)+Math.min(a.r,k.r))/2:a.x;ln([[x,under?a.b:a.t],[x,under?k.t:k.b]])};
- const toChip=(A,K)=>{const a=P(A),k=P(K);if(k.l-a.r>=4||a.l-k.r>=4){const d=k.l-a.r>=4?1:-1,s=d>0?a.r:a.l,e=d>0?k.l:k.r,m=(s+e)/2;return ln(Math.abs(a.y-k.y)<1?[[s,a.y],[e,k.y]]:[[s,a.y],[m,a.y],[m,k.y],[e,k.y]])}
+ const toChip=(A,K)=>{const ln=p=>lineOf(p,G.n(K.n));const a=P(A),k=P(K);if(k.l-a.r>=4||a.l-k.r>=4){const d=k.l-a.r>=4?1:-1,s=d>0?a.r:a.l,e=d>0?k.l:k.r,m=(s+e)/2;return ln(Math.abs(a.y-k.y)<1?[[s,a.y],[e,k.y]]:[[s,a.y],[m,a.y],[m,k.y],[e,k.y]])}
   const g=A.x<0?-1:1,under=k.y>a.y,l=Math.max(a.l,k.l),r=Math.min(a.r,k.r),x=Math.abs(a.x-k.x)<40?(l+r)/2:g>0?Math.min(l+8,r):Math.max(r-8,l);ln([[x,under?a.b:a.t],[x,under?k.t:k.b]])};
  for(const o of B)if(o.from){if(o.kind==='b')toChip(o.from,o);else join(o.from,o,o.from.x)}
  /* from a BOM that is drawn once to the other products it makes: round the outside */
  for(const o of B)if(o.n&&o.n.like&&o.kind!=='b'){const C=S.box.get('b/'+o.n.like.p),own=S.box.get(S.key.get(o.n.like));if(!C||!own)continue;const c=P(C),w=P(own),k=P(o),l=C.x<0,rail=l=>l?mx+lo-18:mx+hi+18,top=S.row.has(o.key),far=top||(o.x<0)!==l,low=Math.min(c.r,w.r)-Math.max(c.l,w.l)>10;
   const p=low?[[l?c.l:c.r,c.y]]:[[c.x,c.t],[c.x,Math.min(c.t,w.t)-8]],y1=p[p.length-1][1];p.push([rail(l),y1]);
   if(far){p.push([rail(l),4]);if(top)p.push([k.x,4],[k.x,k.t]);else p.push([rail(o.x<0),4])}
-  if(!top)p.push([rail(o.x<0),k.y],[o.x<0?k.l:k.r,k.y]);ln(p)}
+  if(!top)p.push([rail(o.x<0),k.y],[o.x<0?k.l:k.r,k.y]);lineOf(p,G.n(o.n))}
  const dot=s=>{const o=s.o,a=P(o),dx=mx-pw/2+s.s.x*pw,dy=my-ph/2+s.s.y*ph;let d;const y=o.kind==='c'?a.b-9:a.y;
   if(a.l<dx+20&&a.r>dx-20){const x=cl(dx,a.l+12,a.r-12),up=a.y<dy;d=`M${f(x)} ${f(up?a.b:a.t)}${Math.abs(x-dx)<1?'':`L${f(dx)} ${f(up?Math.max(a.b,my-ph/2):Math.min(a.t,my+ph/2))}`}V${f(dy+(up?-8:8))}`}
   else{const l=a.r<dx,g=l?-1:1,e=l?a.r:a.l,pe=(l?mx-pw/2:mx+pw/2)+g*10,s0=g*(e-pe)>12?pe:dx+g*8,b=g*(e-pe)>12?(l?Math.max(e,pe-52):Math.min(e,pe+52)):e,m=(s0+b)/2;d=`M${f(dx+g*8)} ${f(dy)}H${f(s0)}${Math.abs(dy-y)<1?'':`C${f(m)} ${f(dy)} ${f(m)} ${f(y)} ${f(b)} ${f(y)}`}H${f(e)}`}
-  return svg('vln',`<path d="${d}"/><circle class="o" cx="${f(dx)}" cy="${f(dy)}" r="7.5"/><circle class="i" cx="${f(dx)}" cy="${f(dy)}" r="3"/>`)};
+  return spotSvg(d,dx,dy)};
  const card=(c,n,q,st,x)=>`<span class="${c}${q!==undefined&&qRoom(q)<30?' nq':''}" style="${st}"><em>${esc(pname(n.p))}</em>${q===undefined?'':qtyH(q)}<small>${esc(subN(n))}</small>${x?`<small>${x}</small>`:''}</span>`;
- const out=B.map(o=>{const k=` data-k="${esc(o.key)}"`,sp=o.s?dot({o,s:o.s}):'';
+ const out=B.map(o=>{const k=` data-k="${esc(o.key)}"`+(o.kind==='b'?G.c(o.n):o.kind==='l'?G.c(o.from.n):G.n(o.n)),sp=o.s?dot({o,s:o.s}):'';
   if(o.kind==='b')return`<a class="vbom${o.h>26?' two':''}"${k} href="#/c/bom/${encodeURIComponent(o.n.b.id)}" title="${esc(bomTitle(o.n.b))}" style="${box(o)}">${esc(bomTitle(o.n.b))}</a>`;
   if(o.kind==='root')return`<a class="vk fin"${k} href="${plink(o.n.p)}" style="${box(o)}">${esc(pname(o.n.p))}<small>${esc(subT(o.n.p))}</small></a>`;
   if(o.kind==='l'){let t=0;return`<div class="vpl"${k} style="${box(o)}">${o.list.map((r,j)=>{const v=listRow(r,t,o.hs[j]);t+=o.hs[j];return v}).join('')}</div>`}
@@ -653,6 +663,14 @@ V.addEventListener('pointerdown',dragArr);
 V.addEventListener('dragstart',e=>{if(ARR)e.preventDefault()});
 V.addEventListener('click',e=>{const b=e.target.closest('[data-arr]');if(b){const v=get('ini_views',route().t);if(b.dataset.arr==='swap')swapArr();else if(ARR)lockArr();else if(v)arrange(v);return}
  if(ARR&&e.target.closest('[data-k]')){e.preventDefault();e.stopPropagation()}},true);
+/* Pointing at a card, or reaching it with the keyboard, keeps its tree and its line, and the rest steps back. Not while the cards are unlocked. */
+let LT=0;
+function light(g){clearTimeout(LT);const c=V.querySelector('.vcv');if(!c)return;c.classList.toggle('dim',g!=null);c.querySelectorAll('[data-g]').forEach(e=>e.classList.toggle('lit',g!=null&&e.dataset.g.split(' ').includes(g)))}
+function lightAt(t){const e=!ARR&&t&&t.closest&&t.closest('.vcv>[data-g]');clearTimeout(LT);if(e)light(e.dataset.g.split(' ')[0]);else if(V.querySelector('.vcv.dim'))LT=setTimeout(light,90)}
+V.addEventListener('pointerover',e=>{if(e.pointerType!=='touch')lightAt(e.target)});
+V.addEventListener('pointerleave',()=>lightAt());
+V.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))lightAt(e.target)});
+V.addEventListener('focusout',()=>lightAt());
 const PR=1540/1140; // height to width of the pictures
 /* room kept beside a name for its quantity: one character needs less */
 const qRoom=q=>q==null||num(q).length<2?22:30;
