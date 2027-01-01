@@ -1,5 +1,5 @@
 'use strict';
-const INIV='16'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
+const INIV='17'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
 /* INI — VALENTINI manufacturing and customers. Data: Supabase tables copied from Directus. */
 const CFG={url:'https://tawsbbdlmzkigeusooiz.supabase.co',key:'sb_publishable_G62USD8x2PigApioMKbbTQ_nqYrnucH'};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'ini.auth'}});
@@ -445,7 +445,8 @@ function pictureTree(root,spots,W,tall){
     b=svg('vln',`<path d="M${f(dx+g*8)} ${f(dy)}H${f(pe)}${Math.abs(dy-x.y)<1?`H${f(edge)}`:`C${f(m)} ${f(dy)} ${f(m)} ${f(x.y)} ${f(edge)} ${f(x.y)}`}"/><circle class="o" cx="${f(dx)}" cy="${f(dy)}" r="7.5"/><circle class="i" cx="${f(dx)}" cy="${f(dy)}" r="3"/>`)}
    out+=`<a class="vp" href="${plink(x.n.p)}">${b}${card('vk'+(x.s?' seen':'')+(x.out?' dash':''),x.n,x.out?undefined:x.q??null,box(cx0,x.y-x.h/2,z.c,x.h),x.out?'not in the BOM':'')}</a>`;
    let y=x.cy-x.H/2;const par=[];for(const r of x.rows){const inx=near+g*(r.d-1)*16;
-    if(r.chip){const w=Math.min(z.o-(r.d-1)*16,textW(bomTitle(r.chip),12)+24);out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(r.chip.id)}" title="${esc(bomTitle(r.chip))}" style="${box(l?inx-w:inx,y,w,26)}">${esc(bomTitle(r.chip))}</a>`}
+    if(r.chip){/* a long BOM name may reach into the gap next to the column */
+     const own=z.o-(r.d-1)*16,w=Math.min(own+(r.d===1?z.g-4:0),textW(bomTitle(r.chip),12)+24),lx=l?Math.max(inx-w,inx-own):inx-Math.max(0,w-own);out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(r.chip.id)}" title="${esc(bomTitle(r.chip))}" style="${box(lx,y,w,26)}">${esc(bomTitle(r.chip))}</a>`}
     else{const c=y+r.h/2;out+=`<a class="vp" href="${plink(r.k.n.p)}">${card('vk sm',r.k.n,r.k.q,box(l?inx-r.w:inx,y,r.w,r.h))}</a>`;
      if(r.d===1){const m=(near+far)/2;lines+=`<path d="M${f(near)} ${f(c)}C${f(m)} ${f(c)} ${f(m)} ${f(x.y)} ${f(far)} ${f(x.y)}${go?`H${f(far-g*go)}`:''}"/>`}else lines+=`<path d="M${f(inx-g*8)} ${f(par[r.d-1])}V${f(c)}H${f(inx)}"/>`;par[r.d]=y+r.h}
     y+=r.h+GAP}}}
