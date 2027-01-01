@@ -1,5 +1,5 @@
 'use strict';
-const INIV='26'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
+const INIV='27'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
 /* INI — VALENTINI manufacturing and customers. Data: Supabase tables copied from Directus. */
 const CFG={url:'https://tawsbbdlmzkigeusooiz.supabase.co',key:'sb_publishable_G62USD8x2PigApioMKbbTQ_nqYrnucH'};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'ini.auth'}});
@@ -665,8 +665,8 @@ V.addEventListener('click',e=>{const b=e.target.closest('[data-arr]');if(b){cons
  if(ARR&&e.target.closest('[data-k]')){e.preventDefault();e.stopPropagation()}},true);
 /* Pointing at a card, or reaching it with the keyboard, keeps its tree and its line, and the rest steps back. Not while the cards are unlocked. */
 let LT=0;
-function light(g){clearTimeout(LT);const c=V.querySelector('.vcv');if(!c)return;c.classList.toggle('dim',g!=null);c.querySelectorAll('[data-g]').forEach(e=>e.classList.toggle('lit',g!=null&&e.dataset.g.split(' ').includes(g)))}
-function lightAt(t){const e=!ARR&&t&&t.closest&&t.closest('.vcv>[data-g]');clearTimeout(LT);if(e)light(e.dataset.g.split(' ')[0]);else if(V.querySelector('.vcv.dim'))LT=setTimeout(light,90)}
+function light(g){clearTimeout(LT);const c=V.querySelector('.vcv');if(!c)return;c.classList.toggle('aside',g!=null);c.querySelectorAll('[data-g]').forEach(e=>e.classList.toggle('lit',g!=null&&e.dataset.g.split(' ').includes(g)))}
+function lightAt(t){const e=!ARR&&t&&t.closest&&t.closest('.vcv>[data-g]');clearTimeout(LT);if(e)light(e.dataset.g.split(' ')[0]);else if(V.querySelector('.vcv.aside'))LT=setTimeout(light,90)}
 V.addEventListener('pointerover',e=>{if(e.pointerType!=='touch')lightAt(e.target)});
 V.addEventListener('pointerleave',()=>lightAt());
 V.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))lightAt(e.target)});
