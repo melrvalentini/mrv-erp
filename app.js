@@ -1,5 +1,5 @@
 'use strict';
-const INIV='20'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
+const INIV='21'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
 /* INI — VALENTINI manufacturing and customers. Data: Supabase tables copied from Directus. */
 const CFG={url:'https://tawsbbdlmzkigeusooiz.supabase.co',key:'sb_publishable_G62USD8x2PigApioMKbbTQ_nqYrnucH'};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'ini.auth'}});
@@ -391,7 +391,8 @@ const bomChip=b=>`<a class="vbom" href="#/c/bom/${encodeURIComponent(b.id)}">${e
 /* On a computer the names are the tree: lines run from the picture straight into the cards of the parts, and a part's own inputs sit next to it, on the outside.
    Every size is worked out here from the room there is, so nothing can overlap. When the room is too small it returns null and the list is shown instead. */
 /* width of a text in the app's font, close enough to count its lines before it is drawn */
-const textW=(t,px)=>{let w=0;for(const c of S_(t))w+=/[iljtfrI.,:;'|()![\]\/ -]/.test(c)?.27:/[mwMW@%]/.test(c)?.88:/[A-Z&]/.test(c)?.67:/\d/.test(c)?.6:.56;return w*px*1.02};
+const TW=new Map();
+const textW=(t,px)=>{const k=px+'|'+t,had=TW.get(k);if(had!==undefined)return had;let w=0;for(const c of S_(t))w+=/[iljtfrI.,:;'|()![\]\/ -]/.test(c)?.27:/[mwMW@%]/.test(c)?.88:/[A-Z&]/.test(c)?.67:/\d/.test(c)?.6:.56;if(TW.size>5000)TW.clear();TW.set(k,w*px*1.02);return w*px*1.02};
 function textLines(t,room,px,max){let n=1,c=0;const sp=.27*px;for(const w of S_(t).split(/\s+/)){const l=textW(w,px);if(c&&c+sp+l>room){n++;c=0}else if(c)c+=sp;if(l>room){n+=Math.ceil(l/room)-1;c=l%room}else c+=l}return Math.min(n,max)}
 const subT=(p,x)=>[p,pstock(p),x].filter(Boolean).join(' · ');
 /* A BOM drawn once. When one BOM makes several products (anodizing), or the same product is used twice, its inputs stay with the one nearest to the picture
@@ -400,13 +401,22 @@ function shareBoms(root,side){const at=new Map();
  (function walk(n,sd,d){n.kids.forEach(k=>{const s=d?sd:side(k.n.p);if(k.n.kids.length){const id=S_(k.n.b.id);if(!at.has(id))at.set(id,[]);at.get(id).push({n:k.n,s,d:d+(s==='t'||s==='b'?99:0)})}walk(k.n,s,d+1)})})(root,'',0);
  const gone=new Set();for(const u of at.values()){const use=u.filter(x=>!gone.has(x.n));if(use.length<2)continue;const main=use.reduce((a,x)=>x.d<a.d?x:a);
   for(const x of use)if(x!==main){(function off(m){m.kids.forEach(k=>{gone.add(k.n);off(k.n)})})(x.n);if('lr'.includes(main.s)&&'lrt'.includes(x.s))x.n.like=main.n;else x.n.same=true;x.n.kids=[]}}}
-/* The biggest text that fits comes first, then the biggest picture. Down to 76% of the size; after that the page scrolls. */
-function fitTree(root,spots,W,tall){let best=null;
+/* It never goes past the bottom of the screen while there is another way: first everything in the window at (nearly) full size, then wider than the window with a sideways scroll
+   and a smaller picture, then a little smaller text. Only a very low window still scrolls down. */
+let FIT={};
+function fitTree(root,spots,W,tall){
+ const key=JSON.stringify([root,spots,W,tall,rows('products').map(p=>[p.id,p.name,p.stock]),rows('bom').map(b=>b.name)]);if(FIT.key!==key)FIT={key,c:fitNew(root,spots,W,tall)};return FIT.c}
+function fitNew(root,spots,W,tall){
  const sd=new Map(spots.map(s=>[S_(s.p),'ltb'.includes(s.side||'-')?s.side:'r']));if(root)shareBoms(root,p=>sd.get(p)||'r');
- for(const least of[300,265,230])for(const z of[1,.97,.94,.91,.88,.85,.82,.79,.76])for(let pw=760;pw*z>=least;pw-=pw>460?50:20){
-  const c=pictureTree(root,spots,W/z,tall/z,pw);if(!c)continue;const d=c.T*z;if(d<=tall)return scaled(c,z);if(!best||d<best.d-1)best={c,z,d}}
- return best&&scaled(best.c,best.z)}
-const scaled=(c,z)=>{c.z=z;if(z<1)c.size+=`;transform:scale(${z});transform-origin:0 0;margin-bottom:${(-c.T*(1-z)).toFixed(1)}px`;return c};
+ const at=(w,z,least,low)=>{let h=Math.min(760,Math.floor(((tall-low)/z-FITB)/PR));for(let pw=Math.max(h,Math.ceil(least/z));pw*z>=least-.5;pw-=pw>460?40:20){const c=pictureTree(root,spots,w/z,tall/z,pw);if(!c)continue;FITB=Math.max(0,c.fix-4);if(c.T*z<=tall-low)return scaled(c,z,w)}return null};
+ let FITB=0,c;for(const least of[300,280])for(const z of[1,.97,.94])if(c=at(W,z,least,0))return c;
+ /* wider than the window: bigger text against a shorter scroll */
+ let best=null;for(const[z,least]of[[1,280],[.94,270],[.88,260]]){FITB=0;const k=1+3*(1-z);for(let w=W+60;w<=W*2.6&&(!best||w*k<best.s);w+=60)if(c=at(w,z,least,14)){best={c,s:w*k};break}}
+ if(best)return best.c;
+ for(const[z,least]of[[.88,225],[.82,225],[.82,200],[.76,200],[.76,180]]){FITB=0;for(let w=W+80;w<=W*2.8;w+=100)if(c=at(w,z,least,14))return c}
+ for(const w of[W*1.6,W*1.3,W])for(let pw=300;pw>=230;pw-=20)if(c=pictureTree(root,spots,w/.76,tall/.76,pw))return scaled(c,.76,w);
+ return null}
+const scaled=(c,z,w)=>{c.z=z;c.w=w;if(z<1)c.size+=`;transform:scale(${z});transform-origin:0 0`;return c};
 const PW=176,CHAIN=12,subN=n=>subT(n.p)+(n.same?' · parts shown once':'');
 /* under 118 px the name takes the whole width and the quantity goes to the last line */
 const cardH=(n,q,w)=>Math.ceil(w<118?13+15*textLines(pname(n.p),w-22,12,5)+14*textLines(subN(n),w-16-qRoom(q),11,2):13+textLines(pname(n.p),w-22-qRoom(q),12,5)*15+14*textLines(subN(n),w-14,11,2));
@@ -428,7 +438,7 @@ function rowsTree(n,W,w,P){
  const stripH=m=>m.kids.length?Math.max(41,...m.kids.map(k=>Math.max(cardH(k.n,k.q,w),stripH(k.n)))):0;
  const rank=m=>m.s?-1:(function has(x){return x.like||x.kids.some(k=>has(k.n))})(m)?1:0;
  let hp=P.h,t=0,par=[];const pc=P.u+P.w/2;
- let tr=0,ex=0;if(!P.band&&n.kids.length&&P.u+P.w+more(n)<=W){hp=Math.max(hp,stripH(n));strip(n,P.u+P.w,0,hp);ex=ext(n)}else if(n.kids.length)par=[{n,c:pc}];
+ let tr=0,ex=0;if(!P.band&&n.kids.length&&P.u+P.w+more(n)<=W){hp=Math.max(hp,stripH(n));strip(n,P.u+P.w,0,hp);ex=ext(n);for(const c of out.chips)c.strip[1]=hp+ex}else if(n.kids.length)par=[{n,c:pc}];
  tr=hp;t=hp+ex;
  while(par.length){const gs=par.map(p=>({p,items:p.n.kids.slice().sort((a,b)=>rank(a.n)-rank(b.n)).map(k=>({k,w,ls:k.n.kids.length?k.n:null}))})),all=gs.flatMap(g=>g.items);
   const iw=i=>i.ls?w+more(i.ls):w,sum=a=>a.reduce((s,g)=>s+(g.length?g.reduce((q,i)=>q+iw(i)+GAP,-GAP)+14:0),-14);
@@ -453,23 +463,25 @@ function rowsTree(n,W,w,P){
    const h=Math.max(...far.flatMap(g=>g.items.map(i=>Math.max(cardH(i.k.n,i.k.q,w),i.ls?stripH(i.ls):0))));
    for(const g of far){let u=g.u;const a=[],i0=gs.indexOf(g),y=near.length?t-6-5*i0:g.bus;for(const i of g.items){i.u=u;out.cards.push({k:i.k,u,t,w,h});a.push(u+w/2);if(i.ls)strip(i.ls,u+w,t,h);u+=iw(i)+GAP}
     link(g,y,a,near.length?3+rail*i0:g.m);a.forEach(v=>out.segs.push([v,y,v,t]));if(near.length)g.deepRail=y}
-   tr=t+h;t+=h+Math.max(0,...far.flatMap(g=>g.items.map(i=>i.ls?ext(i.ls):0)))}else{t-=12;tr=t}
+   const ex=Math.max(0,...far.flatMap(g=>g.items.map(i=>i.ls?ext(i.ls):0)));for(const c of out.chips)if(c.strip&&c.strip[0]===t)c.strip[1]=h+ex;tr=t+h;t+=h+ex}else{t-=12;tr=t}
   gs.forEach((g,i)=>{if(g.deepRail){const u=3+rail*i;out.segs.push([u,g.bus,u,g.deepRail],[Math.min(u,g.m),g.bus,Math.max(u,g.m),g.bus])}});
   if(near.length&&gs.length>1)out.mix=1;
   par=far.flatMap(g=>g.items.filter(i=>i.k.n.kids.length&&!i.ls).map(i=>({n:i.k.n,c:i.u+w/2})))}
  out.hp=hp;out.h=t;out.w=w;return out}
 /* the card width that keeps it lowest, wider cards winning when it's close */
-function bestTree(n,W,P,max=136){let b=null;for(const w of[136,126,118,110,102,94,86,80,74]){if(w>max)continue;const c=rowsTree(n,W,w,P);if(!c)continue;c.score=c.h-w*.35+(c.mix?60:0)+30*c.cards.filter(k=>pname(k.k.n.p).split(/\s+/).some(v=>v.length<16&&textW(v,12)>k.w-22)).length;if(!b||c.score<b.score)b=c;if(!n.kids.length)break}return b}
+function bestTree(n,W,P,max=136){let b=null;for(const w of[136,126,118,110,102,94,86,80,74]){if(w>max)continue;const c=rowsTree(n,W,w,P);if(!c)continue;c.score=c.h-w*.35+(c.mix?60:0)+80*c.cards.filter(k=>pname(k.k.n.p).split(/\s+/).some(v=>v.length<16&&textW(v,12)>k.w-22)).length;if(!b||c.score<b.score)b=c;if(!n.kids.length)break}return b}
 /* Everything around the picture: one part at the top has its inputs in a row over the whole width, the others stand left and right, each level with its spot as far as there is room.
    Nothing is placed by hand: it's all worked out from the BOMs and the room there is. Returns null when the room is too small; then the list is shown. */
 function pictureTree(root,spots,W,tall,pw){
  const kids=root?root.kids.slice():[],nodes=new Map();(function w(n){if(n){delete n.s;if(!nodes.has(n.p))nodes.set(n.p,n);n.kids.forEach(k=>w(k.n))}})(root);
- const e=34,GAP=14;
+ let e=34;const GAP=14;
  const sd={l:[],r:[]},deepS=[];let tp=null,bp=null;
  for(const s of spots){const i=kids.findIndex(k=>k.n.p===S_(s.p)),k=i>=0?kids.splice(i,1)[0]:null,in2=!k&&nodes.get(S_(s.p));if(in2&&in2!==root){in2.s=s;deepS.push({n:in2,s});continue}
   const x={n:k?k.n:bomNode(s.p),q:k?k.q:undefined,out:!k&&root&&root.b&&!in2,s};if(s.side==='t'&&!tp&&x.n.kids.length)tp=x;else if(s.side==='b'&&!bp&&x.n.kids.length)bp=x;else sd[s.side==='l'||s.side==='b'&&s.x<.5?'l':'r'].push(x)}
- const like=[...nodes.values()].some(n=>n.like),RAIL=like?13:0;
- const SW=Math.min(640,(W-pw)/2-e)-RAIL;if(SW<230)return null;const ph=pw*PR,picX=(W-pw)/2,finW=root?Math.max(170,textW(pname(root.p),15)*1.06+34,root.b?textW(bomTitle(root.b),12)+24:0):0;
+ const like=[...nodes.values()].some(n=>n.like),RAIL=like?13:0,ph=pw*PR,picX=(W-pw)/2,finW=root?Math.max(170,textW(pname(root.p),15)*1.06+34,root.b?textW(bomTitle(root.b),12)+24:0):0;
+ /* room under a small picture for the two cards there */
+ if(bp&&root)e=Math.max(e,(172+finW+42-pw)/2);
+ const SW=(W-pw)/2-e-RAIL;if(SW<230)return null;
  /* a part at the top or the bottom of the picture has its rows over the whole width, above or below it. low = how far in they come beside the picture */
  const wideRow=x=>{const w=x.w=Math.min(x===bp?172:230,Math.max(150,textW(pname(x.n.p),13)*1.05+28+qRoom(x.q)));x.h=Math.ceil(16+16.5*textLines(pname(x.n.p),w-24-qRoom(x.q),13,2)+15*textLines(subN(x.n),w-18,11,2));
   const full=Math.min(W-2*RAIL,pw+2*(e+SW)),m=x.m=(W-full)/2;x.u=Math.min(Math.max(picX+x.s.x*pw-w/2,picX-e),picX+pw+e-w);if(x===bp&&root)x.u=x.s.x<.5?Math.min(x.u,picX+pw+e-w-26-finW):Math.max(x.u,picX-e+finW+14);
@@ -505,7 +517,7 @@ function pictureTree(root,spots,W,tall,pw){
   for(const c of t.cards){const x=X(c.u,c.w),y=Y(c.t,c.h);at.set(c.k.n,{x,y,w:c.w,h:c.h});let s='';
    if(c.k.n.s&&l!==undefined&&(c.k.n.s.side==='l')===l&&!t.cards.some(o=>o!==c&&o.u<c.u&&o.t<c.t+c.h&&c.t<o.t+o.h))s=spotL(c.k.n.s,reach(l,l?x+c.w:x,y+c.h/2));
    out+=`<a class="vp" href="${plink(c.k.n.p)}">${s}${card('vk sm'+(c.w<118?' col':'')+(s?' seen':''),c.k.n,c.k.q,box(x,y,c.w,c.h))}</a>`}
-  for(const c of t.chips){const x=X(c.u,c.w),y=Y(c.t,c.h);chipAt.set(c.n,{x,y,w:c.w,h:c.h,strip:c.strip&&[Y(c.strip[0],c.strip[1]),c.strip[1]]});out+=chipB(c.b,box(x,y,c.w,c.h),c.two||c.strip)}};
+  for(const c of t.chips){const x=X(c.u,c.w),y=Y(c.t,c.h);chipAt.set(c.n,{x,y,w:c.w,h:c.h,away:c.strip&&Y(c.strip[0]+c.strip[1],0)});out+=chipB(c.b,box(x,y,c.w,c.h),c.two||c.strip)}};
  for(const k of['l','r']){const l=k==='l',edge=l?picX-e:picX+pw+e;
   for(const x of sd[k]){const X=(u,w)=>l?edge-u-w:edge+u,y0=x.y-x.t.hp/2,Y=(t,h)=>x.up?y0+x.t.hp-t-h:y0+t,cx0=(l?edge-x.w:edge)+(l?1:-1)*x.go,e2=l?cx0+x.w:cx0;
    if(x.cap)out+=`<span class="vcap2" style="left:${f(cx0)}px;top:${f(x.y-(x.up?x.t.h-x.t.hp/2:x.t.hp/2)-22)}px">Not visible from this side</span>`;
@@ -514,12 +526,12 @@ function pictureTree(root,spots,W,tall,pw){
  for(const x of[tp,bp])if(x){const tpp=x===tp,y0=tpp?band-12:T-2-x.t.h,ty=tpp?y0-x.t.hp:y0;draw(x.t,(u,w)=>u+x.m,(t,h)=>tpp?y0-t-h:y0+t);
   out+=`<a class="vp" href="${plink(x.n.p)}">${spotL(x.s,(dx,dy)=>{const sx=Math.min(Math.max(dx,x.u+12),x.u+x.w-12);return`M${f(sx)} ${f(y0)}${Math.abs(sx-dx)<1?'':`L${f(dx)} ${f(tpp?off+4:off+ph-4)}`}V${f(dy+(tpp?-8:8))}`})}${card('vk seen',x.n,x.out?undefined:x.q??null,box(x.u,ty,x.w,x.t.hp))}</a>`}
  /* from a BOM that is drawn once to the other products it makes */
- for(const[n,p]of at)if(n.like){const c=chipAt.get(n.like);if(!c)continue;const my=c.y+c.h/2,l=c.x<picX,cm=c.x+c.w/2,rail=k=>k?picX-e-SW-7:picX+pw+e+SW+7,top=tp&&tp.t.cards.some(o=>o.k.n===n),pl=p.x<picX,far=top||pl!==l,py=p.y+p.h/2,dn=!far&&py>my;
+ for(const[n,p]of at)if(n.like){const c=chipAt.get(n.like);if(!c)continue;const my=c.y+c.h/2,l=c.x<picX,cm=c.x+c.w/2,rail=k=>k?picX-e-SW-7:picX+pw+e+SW+7,top=tp&&tp.t.cards.some(o=>o.k.n===n),pl=p.x<picX,far=top||pl!==l,py=p.y+p.h/2;
   /* along the outside; over the top when it goes to the row there or to the other side */
-  lines+=`<path d="${c.strip?`M${f(cm)} ${f(dn?c.y+c.h:c.y)}V${f(dn?c.strip[0]+c.strip[1]+7:c.strip[0]-7)}`:`M${f(l?c.x:c.x+c.w)} ${f(my)}`}H${f(rail(l))}${far?`V2${top?`H${f(p.x+p.w/2)}V${f(p.y)}`:`H${f(rail(pl))}`}`:''}${top?'':`V${f(py)}H${f(pl?p.x:p.x+p.w)}`}"/>`}
+  lines+=`<path d="${c.away?`M${f(cm)} ${f(c.away>my?c.y+c.h:c.y)}V${f(c.away+(c.away>my?6:-6))}`:`M${f(l?c.x:c.x+c.w)} ${f(my)}`}H${f(rail(l))}${far?`V2${top?`H${f(p.x+p.w/2)}V${f(p.y)}`:`H${f(rail(pl))}`}`:''}${top?'':`V${f(py)}H${f(pl?p.x:p.x+p.w)}`}"/>`}
  if(root){const cw=Math.max(170,textW(pname(root.p),15)*1.06+34),cx=bp?bp.s.x<.5?Math.max(W/2,bp.u+bp.w+14+finW/2):Math.min(W/2,bp.u-14-finW/2):W/2,ty=bp?T-2-bp.t.h:Math.min(off+ph+30,T-FIN+30);out+=`<a class="vk fin" href="${plink(root.p)}" style="${box(cx-cw/2,ty,cw,50)}">${esc(pname(root.p))}<small>${esc(subT(root.p))}</small></a>`;
   if(root.b){const bw=Math.min(pw+2*e-8,textW(bomTitle(root.b),12)+24);lines+=`<path d="M${f(cx)} ${f(ty+50)}v6"/>`;out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(root.b.id)}" style="${box(cx-bw/2,ty+56,bw,26)}">${esc(bomTitle(root.b))}</a>`}}
- return{T,pw,pic:box(picX,off,pw,ph),html:svg('vcn',lines)+out,size:`width:${f(W)}px;height:${T}px`}}
+ return{T,pw,fix:band+FIN,pic:box(picX,off,pw,ph),html:svg('vcn',lines)+out,size:`width:${f(W)}px;height:${T}px`}}
 const PR=1540/1140; // height to width of the pictures
 /* room kept beside a name for its quantity: one character needs less */
 const qRoom=q=>q==null||num(q).length<2?22:30;
@@ -539,13 +551,16 @@ function renderView(id){const v=get('ini_views',id);
  const pc=n=>(+n*100).toFixed(2)+'%';
  const room=(V.clientWidth||(window.innerWidth>900?window.innerWidth-260:window.innerWidth))-36;
  const img=`<img src="${esc(vpic(v))}" alt="${esc(root?pname(root.p):v.name||'')}">`,c=vpic(v)&&window.innerWidth>1180?fitTree(v.product&&root?bomNode(v.product):root,spots,room,window.innerHeight-93):null;V.classList.toggle('mid',!!c);
- const html=head(v.name||v.id)+(c?`<div class="vmid"><div class="vcv" style="${c.size}"><div class="vbox" style="${c.pic}">${img}</div>${c.html}</div></div>`
+ const html=head(v.name||v.id)+(c?`<div class="vmid"><div class="vsc"><div class="vin" style="width:${Math.round(c.w)}px;height:${Math.ceil(c.T*c.z)}px"><div class="vcv" style="${c.size}"><div class="vbox" style="${c.pic}">${img}</div>${c.html}</div></div></div></div>`
   :`<div class="vstage"><div class="vbox">${vpic(v)?img:''}${spots.map(s=>`<a class="vnum" href="${plink(s.p)}" aria-label="${esc(pname(s.p))}" style="left:${pc(s.nx==null?s.x:s.nx)};top:${pc(s.ny==null?s.y:s.ny)}">${nums.get(S_(s.p))}</a>`).join('')}</div></div>`
   +`<div class="vlist">${root?rowH(root.p,'fin',new Map())+(root.b?`<div class="vrb">${bomChip(root.b)}</div>`:'')+listH(root,nums):''}${extra.length?`${root?'<p class="vcap">In the picture, not in the BOM</p>':''}${extra.map(p=>rowH(p,'dash',nums)).join('')}`:''}</div>`);
  /* redraw only when something changed, and keep the picture and the scroll where they are */
  const old=V.querySelector('.vbox img');if(old&&VH===html){const b=V.querySelector('.rnd.spin');if(b)b.classList.remove('spin');return}
- const y=window.scrollY;V.innerHTML=VH=html;
+ const y=window.scrollY,o0=V.querySelector('.vsc'),shift=o0&&o0.dataset.v===S_(v.id)?o0.scrollLeft-(+o0.dataset.mid||0):0;V.innerHTML=VH=html;
  if(c){const t=V.querySelector('.vph').offsetHeight;if(t)V.querySelector('.vmid').style.minHeight=`calc(100dvh - ${t+24}px)`}
+ const sc=V.querySelector('.vsc');if(sc){const mid=Math.max(0,(c.w-(sc.clientWidth||room))/2);sc.dataset.v=v.id;sc.dataset.mid=mid;sc.scrollLeft=mid+shift;
+  /* an ordinary mouse wheel moves it sideways when the page itself has nothing to scroll */
+  sc.addEventListener('wheel',e=>{if(e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY)||document.documentElement.scrollHeight>window.innerHeight+2||sc.scrollWidth<=sc.clientWidth)return;sc.scrollLeft+=e.deltaY*(e.deltaMode?24:1);e.preventDefault()},{passive:false})}
  const im=V.querySelector('.vbox img');if(old&&im&&old.getAttribute('src')===im.getAttribute('src')){im.replaceWith(old);window.scrollTo(0,y)}}
 let VH='';
 /* while a view is open, re-read the products, BOMs and spots every minute, as Atelier does; a picture is downloaded again only when its tag changed */
