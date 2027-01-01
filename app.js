@@ -1,5 +1,5 @@
 'use strict';
-const INIV='12'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
+const INIV='13'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
 /* INI — VALENTINI manufacturing and customers. Data: Supabase tables copied from Directus. */
 const CFG={url:'https://tawsbbdlmzkigeusooiz.supabase.co',key:'sb_publishable_G62USD8x2PigApioMKbbTQ_nqYrnucH'};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'ini.auth'}});
@@ -391,7 +391,7 @@ const bomChip=b=>`<a class="vbom" href="#/c/bom/${encodeURIComponent(b.id)}">${e
 /* On a computer the names are the tree: lines run from the picture straight into the cards of the parts, and a part's own inputs sit next to it, on the outside.
    Every size is worked out here from the room there is, so nothing can overlap. When the room is too small it returns null and the list is shown instead. */
 /* width of a text in the app's font, close enough to count its lines before it is drawn */
-const textW=(t,px)=>{let w=0;for(const c of S_(t))w+=/[iljtfrI.,:;'|()![\]\/ -]/.test(c)?.27:/[mwMW@%]/.test(c)?.88:/[A-Z&]/.test(c)?.67:/\d/.test(c)?.6:.56;return w*px*1.04};
+const textW=(t,px)=>{let w=0;for(const c of S_(t))w+=/[iljtfrI.,:;'|()![\]\/ -]/.test(c)?.27:/[mwMW@%]/.test(c)?.88:/[A-Z&]/.test(c)?.67:/\d/.test(c)?.6:.56;return w*px*1.02};
 function textLines(t,room,px,max){let n=1,c=0;const sp=.27*px;for(const w of S_(t).split(/\s+/)){const l=textW(w,px);if(c&&c+sp+l>room){n++;c=0}else if(c)c+=sp;if(l>room){n+=Math.ceil(l/room)-1;c=l%room}else c+=l}return Math.min(n,max)}
 const subT=(p,x)=>[p,pstock(p),x].filter(Boolean).join(' · ');
 function pictureTree(root,spots,W){
@@ -409,8 +409,8 @@ function pictureTree(root,spots,W){
  const spare=Math.max(0,pw-500);pw=Math.min(pw,500);const ph=pw*PR,e=z.e+Math.min(60,spare/2),x0=Math.max(0,spare/2-60);
  const picX=x0+(dl?z.o+z.g:0)+z.c+e;
  /* sizes */
- const size=x=>{x.h=Math.ceil(16+textLines(pname(x.n.p),z.c-24-(x.out?0:x.q==null?24:32),13,3)*16.5+15*textLines(subT(x.n.p),z.c-24,11,2)+(x.out?15:0));x.rows=[];
-  (function add(n,d){if(!n.kids.length)return;x.rows.push({chip:n.b,d,h:26});n.kids.forEach(k=>{const w=z.o-(d-1)*16;x.rows.push({k,d,w,h:Math.ceil(13+textLines(pname(k.n.p),w-20-30,12,3)*15+14*textLines(subT(k.n.p),w-20,11,2))});add(k.n,d+1)})})(x.n,1);
+ const size=x=>{x.h=Math.ceil(16+textLines(pname(x.n.p),z.c-24-(x.out?0:qRoom(x.q)+2),13,3)*16.5+15*textLines(subT(x.n.p),z.c-18,11,2)+(x.out?15:0));x.rows=[];
+  (function add(n,d){if(!n.kids.length)return;x.rows.push({chip:n.b,d,h:26});n.kids.forEach(k=>{const w=z.o-(d-1)*16;x.rows.push({k,d,w,h:Math.ceil(13+textLines(pname(k.n.p),w-20-qRoom(k.q),12,3)*15+14*textLines(subT(k.n.p),w-14,11,2))});add(k.n,d+1)})})(x.n,1);
   x.H=x.rows.reduce((a,r)=>a+r.h+GAP,-GAP);if(!x.rows.length)x.H=0;return x};
  [...sd.l,...sd.r,...hidden].forEach(size);
  const stack=(a,H)=>{const fwd=()=>{let ib=-GAP,ob=-GAP,b=0;for(const x of a){x.y=Math.max(x.d,ib+GAP+(x.cap?26:0)+x.h/2,x.H?ob+GAP+x.H/2:0);ib=x.y+x.h/2;if(x.H)ob=x.y+x.H/2;b=Math.max(b,ib,x.H?ob:0)}return b};
@@ -425,7 +425,7 @@ function pictureTree(root,spots,W){
  const f=n=>+n.toFixed(1),box=(x,y,w,h)=>`left:${f(x)}px;top:${f(y)}px;width:${f(w)}px;height:${f(h)}px`;
  const cw=Math.max(200,textW(root?pname(root.p):'',15)*1.06+34),T=Math.ceil(H+(root?80:10));
  const svg=(c,b)=>`<svg class="${c}" width="${f(W)}" height="${T}" viewBox="0 0 ${f(W)} ${T}" fill="none" aria-hidden="true">${b}</svg>`;
- const card=(c,n,q,st,x)=>`<span class="${c}${q===null?' nq':''}" style="${st}"><em>${esc(pname(n.p))}</em>${q===undefined?'':qtyH(q)}<small>${esc(subT(n.p))}</small>${x?`<small>${x}</small>`:''}</span>`;
+ const card=(c,n,q,st,x)=>`<span class="${c}${q!==undefined&&qRoom(q)<30?' nq':''}" style="${st}"><em>${esc(pname(n.p))}</em>${q===undefined?'':qtyH(q)}<small>${esc(subT(n.p))}</small>${x?`<small>${x}</small>`:''}</span>`;
  let out='',lines='';
  for(const k of['l','r']){const l=k==='l',ix=l?picX-e-z.c:picX+pw+e,edge=l?ix+z.c:ix,ox=l?ix-z.g-z.o:ix+z.c+z.g,near=l?ox+z.o:ox,far=l?ix:ix+z.c,g=l?-1:1;
   for(const x of sd[k]){
@@ -442,9 +442,11 @@ function pictureTree(root,spots,W){
   if(root.b){const w=textW(bomTitle(root.b),12)+24,right=cx+cw/2+16+w<=W,x=right?cx+cw/2+16:cx-cw/2-16-w;lines+=`<path d="M${f(right?cx+cw/2:cx-cw/2)} ${f(ty+25)}h${right?16:-16}"/>`;out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(root.b.id)}" style="${box(x,ty+12,w,26)}">${esc(bomTitle(root.b))}</a>`}}
  return{pic:box(picX,off,pw,ph),html:svg('vcn',lines)+out,size:`width:${f(W)}px;height:${T}px`}}
 const PR=1540/1140; // height to width of the pictures
+/* room kept beside a name for its quantity: one character needs less */
+const qRoom=q=>q==null||num(q).length<2?22:30;
 const qtyH=q=>`<b class="vq${q==null?' e':''}">× ${q==null?'–':esc(num(q))}</b>`;
 function rowH(pid,cls,nums,tail){const st=pstock(pid),i=nums.get(pid);return`<a class="vr ${cls}" href="${plink(pid)}">${i?`<i class="vnum">${i}</i>`:''}<span>${esc(pname(pid))}<small>${esc(pid)}${st?' · '+esc(st):''}</small></span>${tail||''}</a>`}
-function listH(n,nums){return n.kids.length?`<ul>${n.kids.map(k=>`<li>${rowH(k.n.p,nums.has(k.n.p)?'seen':n.b&&!k.n.b?'raw':'',nums,qtyH(k.q))}${listH(k.n,nums)}</li>`).join('')}</ul>`:''}
+function listH(n,nums){return n.kids.length?`<ul>${n.kids.map(k=>`<li>${rowH(k.n.p,nums.has(k.n.p)?'seen':n.b&&!k.n.b?'raw':'',nums,qtyH(k.q))}${k.n.kids.length?`<div class="vrb">${bomChip(k.n.b)}</div>`:''}${listH(k.n,nums)}</li>`).join('')}</ul>`:''}
 function renderView(id){const v=get('ini_views',id);
  const head=t=>`<header class="ph vph"><button class="menu ico" data-menu="1" aria-label="Menu">${ic('menu',20)}</button><div class="pt"><h1>${esc(t)}</h1></div><span class="sp"></span>${rbtn()}</header>`;
  if(!v){V.innerHTML=head(id||'')+`<p class="none">${LOADING||!AUTHED?'Loading…':'This view isn’t here anymore.'}</p>`;return}
@@ -465,12 +467,14 @@ function renderView(id){const v=get('ini_views',id);
  const y=window.scrollY;V.innerHTML=VH=html;
  const im=V.querySelector('.vbox img');if(old&&im&&old.getAttribute('src')===im.getAttribute('src')){im.replaceWith(old);window.scrollTo(0,y)}}
 let VH='';
-/* while a view is open, re-read the products and BOMs every minute, as Atelier does */
+/* while a view is open, re-read the products, BOMs and spots every minute, as Atelier does; a picture is downloaded again only when its tag changed */
 async function loadView(){if(LOADING||!AUTHED||document.visibilityState!=='visible'||route().kind!=='v')return;
- const ts=['products','bom','products_bom_in','products_bom_out'],n=EDITS;let res;
- try{res=await Promise.all(ts.map(t=>sb.from(t).select('*').range(0,9999)))}catch(e){return}
+ const ts=['products','bom','products_bom_in','products_bom_out'],n=EDITS;let res,vs;
+ try{res=await Promise.all([sb.from('ini_views').select('id,name,product,spots,sort,picture_tag')].concat(ts.map(t=>sb.from(t).select('*').range(0,9999))));vs=res[0].data;
+  const old=vs&&vs.filter(v=>{const o=get('ini_views',v.id);if(o&&o.picture_tag===v.picture_tag){v.picture=o.picture;return false}return true});
+  if(old&&old.length){const p=await sb.from('ini_views').select('id,picture').in('id',old.map(v=>v.id));if(p.error||!p.data)return;for(const v of old)v.picture=(p.data.find(x=>S_(x.id)===S_(v.id))||{}).picture}}catch(e){return}
  if(LOADING||n!==EDITS||res.some(r=>r.error||!r.data))return;
- ts.forEach((t,i)=>{DB[t]=res[i].data;reindex(t)});saveCache();if(route().kind==='v')render()}
+ DB.ini_views=vs;reindex('ini_views');ts.forEach((t,i)=>{DB[t]=res[i+1].data;reindex(t)});saveCache();if(route().kind==='v')render()}
 setInterval(loadView,60000);
 let RZ;window.addEventListener('resize',()=>{clearTimeout(RZ);RZ=setTimeout(()=>{if(AUTHED&&route().kind==='v')render()},120)});
 
