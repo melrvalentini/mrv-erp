@@ -1,5 +1,5 @@
 'use strict';
-const INIV='17'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
+const INIV='18'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
 /* INI — VALENTINI manufacturing and customers. Data: Supabase tables copied from Directus. */
 const CFG={url:'https://tawsbbdlmzkigeusooiz.supabase.co',key:'sb_publishable_G62USD8x2PigApioMKbbTQ_nqYrnucH'};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'ini.auth'}});
@@ -410,7 +410,7 @@ function pictureTree(root,spots,W,tall){
  let z=null,pw=0;for(const t of[{c:176,o:160,g:34,e:40,m:380},{c:160,o:150,g:26,e:26,m:340},{c:146,o:140,g:22,e:18,m:300}]){pw=W-2*(t.c+t.e)-(dl?t.o+t.g:0)-(dr?t.o+t.g:0);if(pw>=t.m){z=t;break}}
  if(!z)return null;
  /* the picture takes the height that is free: bigger on a big screen, smaller in a low window */
- const big=Math.min(760,Math.max(300,(tall-120)/PR)),spare=Math.max(0,pw-big);pw=Math.min(pw,big);const ph=pw*PR,e=z.e+Math.min(60,spare/2),x0=Math.max(0,spare/2-60);
+ const FIN=root&&root.b?114:78,big=Math.min(760,Math.max(300,(tall-FIN-42)/PR)),spare=Math.max(0,pw-big);pw=Math.min(pw,big);const ph=pw*PR,e=z.e+Math.min(60,spare/2),x0=Math.max(0,spare/2-60);
  const picX=x0+(dl?z.o+z.g:0)+z.c+e;
  /* sizes */
  const size=x=>{x.h=Math.ceil(16+textLines(pname(x.n.p),z.c-24-(x.out?0:qRoom(x.q)+2),13,3)*16.5+15*textLines(subT(x.n.p),z.c-18,11,2)+(x.out?15:0));x.rows=[];
@@ -420,19 +420,18 @@ function pictureTree(root,spots,W,tall){
  /* cards sit level with their spot; each column of inputs sits level with its card. Both are kept apart and inside the height, on their own */
  const pack=(a,k,up,dn,d,H)=>{let b=-GAP;for(const x of a){x[k]=Math.max(d(x),b+GAP+up(x));b=x[k]+dn(x)}if(b>H){let l=H+GAP;for(const x of a.slice().reverse()){x[k]=Math.min(x[k],l-GAP-dn(x));l=x[k]-up(x)}}};
  const capH=x=>x.h/2+(x.cap?26:0),half=x=>x.h/2,half2=x=>x.H/2,cols=a=>a.filter(x=>x.H);
- const need=a=>a.reduce((t,x)=>t+capH(x)+half(x)+GAP,-GAP),needC=a=>cols(a).reduce((t,x)=>t+x.H+GAP,-GAP);
+ const need=a=>a.reduce((t,x)=>t+capH(x)+half(x)+GAP,-GAP),needC=a=>cols(a).reduce((t,x,i)=>t+x.H+GAP+(x.sep=i?12:0),-GAP);
  sd.l.sort((a,b)=>a.s.y-b.s.y);sd.r.sort((a,b)=>a.s.y-b.s.y);
  const put=(k,x)=>{x.cap=!sd[k].some(y=>!y.s);sd[k].push(x)};
  first.forEach(x=>put(ds,x));
  for(const x of hidden.filter(x=>!x.n.kids.length)){const nr=need(sd.r)+GAP+x.h+26,nl=need(sd.l)+GAP+x.h+26;put(nr<=ph||nr<=nl?'r':nl<=ph||nl<nr?'l':'r',x)}
- /* the final product sits under the picture; the inputs may run down beside it where they're clear of it */
- const FIN=78,cw=Math.max(200,textW(root?pname(root.p):'',15)*1.06+34),cx=Math.min(Math.max(picX+pw/2,cw/2),W-cw/2),bw=root&&root.b?textW(bomTitle(root.b),12)+24:0,chipR=cx+cw/2+16+bw<=W;
- const fl=cx-cw/2-(bw&&!chipR?16+bw:0),fr=cx+cw/2+(bw&&chipR?16+bw:0);
+ /* the final product and its BOM name sit under the picture; the inputs may run down beside it where they're clear of it */
+ const cw=Math.max(200,textW(root?pname(root.p):'',15)*1.06+34),bw=root&&root.b?Math.min(W,textW(bomTitle(root.b),12)+24):0,fw=Math.max(cw,bw)/2,cx=Math.min(Math.max(picX+pw/2,fw),W-fw),fl=cx-fw,fr=cx+fw;
  const low={l:root&&picX-e-z.c-z.g<fl-12?FIN:0,r:root&&picX+pw+e+z.c+z.g>fr+12?FIN:0};
  const H=Math.max(ph,need(sd.l),need(sd.r),needC(sd.l)-low.l,needC(sd.r)-low.r),off=(H-ph)/2;
- for(const k of['l','r']){pack(sd[k],'y',capH,half,x=>x.s?off+x.s.y*ph:-Infinity,H);pack(cols(sd[k]),'cy',half2,half2,x=>x.y,H+low[k])}
+ for(const k of['l','r']){pack(sd[k],'y',capH,half,x=>x.s?off+x.s.y*ph:-Infinity,H);pack(cols(sd[k]),'cy',x=>half2(x)+x.sep,half2,x=>x.y,H+low[k])}
  const f=n=>+n.toFixed(1),box=(x,y,w,h)=>`left:${f(x)}px;top:${f(y)}px;width:${f(w)}px;height:${f(h)}px`;
- const T=Math.ceil(H+(root?80:10));
+ const T=Math.ceil(H+(root?FIN+2:10));
  const svg=(c,b)=>`<svg class="${c}" width="${f(W)}" height="${T}" viewBox="0 0 ${f(W)} ${T}" fill="none" aria-hidden="true">${b}</svg>`;
  const card=(c,n,q,st,x)=>`<span class="${c}${q!==undefined&&qRoom(q)<30?' nq':''}" style="${st}"><em>${esc(pname(n.p))}</em>${q===undefined?'':qtyH(q)}<small>${esc(subT(n.p))}</small>${x?`<small>${x}</small>`:''}</span>`;
  let out='',lines='';
@@ -451,7 +450,7 @@ function pictureTree(root,spots,W,tall){
      if(r.d===1){const m=(near+far)/2;lines+=`<path d="M${f(near)} ${f(c)}C${f(m)} ${f(c)} ${f(m)} ${f(x.y)} ${f(far)} ${f(x.y)}${go?`H${f(far-g*go)}`:''}"/>`}else lines+=`<path d="M${f(inx-g*8)} ${f(par[r.d-1])}V${f(c)}H${f(inx)}"/>`;par[r.d]=y+r.h}
     y+=r.h+GAP}}}
  if(root){const ty=H+28;out+=`<a class="vk fin" href="${plink(root.p)}" style="${box(cx-cw/2,ty,cw,50)}">${esc(pname(root.p))}<small>${esc(subT(root.p))}</small></a>`;
-  if(root.b){const w=bw,right=chipR,x=right?cx+cw/2+16:cx-cw/2-16-w;lines+=`<path d="M${f(right?cx+cw/2:cx-cw/2)} ${f(ty+25)}h${right?16:-16}"/>`;out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(root.b.id)}" style="${box(x,ty+12,w,26)}">${esc(bomTitle(root.b))}</a>`}}
+  if(root.b){lines+=`<path d="M${f(cx)} ${f(ty+50)}v10"/>`;out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(root.b.id)}" style="${box(cx-bw/2,ty+60,bw,26)}">${esc(bomTitle(root.b))}</a>`}}
  const top=Math.min(off,...[...sd.l,...sd.r].map(x=>Math.min(x.y-x.h/2-(x.cap?22:0),x.H?x.cy-x.H/2:Infinity)));
  return{T:T-top,pic:box(picX,off,pw,ph),html:svg('vcn',lines)+out,size:`width:${f(W)}px;height:${T}px;margin-top:${f(-top)}px`}}
 const PR=1540/1140; // height to width of the pictures
