@@ -1,5 +1,5 @@
 'use strict';
-const INIV='13'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
+const INIV='14'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
 /* INI — VALENTINI manufacturing and customers. Data: Supabase tables copied from Directus. */
 const CFG={url:'https://tawsbbdlmzkigeusooiz.supabase.co',key:'sb_publishable_G62USD8x2PigApioMKbbTQ_nqYrnucH'};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'ini.auth'}});
@@ -394,7 +394,7 @@ const bomChip=b=>`<a class="vbom" href="#/c/bom/${encodeURIComponent(b.id)}">${e
 const textW=(t,px)=>{let w=0;for(const c of S_(t))w+=/[iljtfrI.,:;'|()![\]\/ -]/.test(c)?.27:/[mwMW@%]/.test(c)?.88:/[A-Z&]/.test(c)?.67:/\d/.test(c)?.6:.56;return w*px*1.02};
 function textLines(t,room,px,max){let n=1,c=0;const sp=.27*px;for(const w of S_(t).split(/\s+/)){const l=textW(w,px);if(c&&c+sp+l>room){n++;c=0}else if(c)c+=sp;if(l>room){n+=Math.ceil(l/room)-1;c=l%room}else c+=l}return Math.min(n,max)}
 const subT=(p,x)=>[p,pstock(p),x].filter(Boolean).join(' · ');
-function pictureTree(root,spots,W){
+function pictureTree(root,spots,W,tall){
  const GAP=8,kids=root?root.kids.slice():[],inTree=new Set();(function w(n){if(n){inTree.add(n.p);n.kids.forEach(k=>w(k.n))}})(root);
  const sd={l:[],r:[]};
  for(const s of spots){const i=kids.findIndex(k=>k.n.p===S_(s.p));const k=i>=0?kids.splice(i,1)[0]:null;
@@ -406,7 +406,8 @@ function pictureTree(root,spots,W){
  const dl=deep(sd.l)||(first.length&&ds==='l'),dr=deep(sd.r)||(first.length&&ds==='r');
  let z=null,pw=0;for(const t of[{c:176,o:160,g:34,e:40,m:380},{c:160,o:150,g:26,e:26,m:340},{c:146,o:140,g:22,e:18,m:300}]){pw=W-2*(t.c+t.e)-(dl?t.o+t.g:0)-(dr?t.o+t.g:0);if(pw>=t.m){z=t;break}}
  if(!z)return null;
- const spare=Math.max(0,pw-500);pw=Math.min(pw,500);const ph=pw*PR,e=z.e+Math.min(60,spare/2),x0=Math.max(0,spare/2-60);
+ /* on a big screen the picture grows with the height that is free */
+ const big=Math.min(760,Math.max(500,(tall-140)/PR)),spare=Math.max(0,pw-big);pw=Math.min(pw,big);const ph=pw*PR,e=z.e+Math.min(60,spare/2),x0=Math.max(0,spare/2-60);
  const picX=x0+(dl?z.o+z.g:0)+z.c+e;
  /* sizes */
  const size=x=>{x.h=Math.ceil(16+textLines(pname(x.n.p),z.c-24-(x.out?0:qRoom(x.q)+2),13,3)*16.5+15*textLines(subT(x.n.p),z.c-18,11,2)+(x.out?15:0));x.rows=[];
@@ -440,7 +441,8 @@ function pictureTree(root,spots,W){
     y+=r.h+GAP}}}
  if(root){const cx=Math.min(Math.max(picX+pw/2,cw/2),W-cw/2),ty=H+28;out+=`<a class="vk fin" href="${plink(root.p)}" style="${box(cx-cw/2,ty,cw,50)}">${esc(pname(root.p))}<small>${esc(subT(root.p))}</small></a>`;
   if(root.b){const w=textW(bomTitle(root.b),12)+24,right=cx+cw/2+16+w<=W,x=right?cx+cw/2+16:cx-cw/2-16-w;lines+=`<path d="M${f(right?cx+cw/2:cx-cw/2)} ${f(ty+25)}h${right?16:-16}"/>`;out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(root.b.id)}" style="${box(x,ty+12,w,26)}">${esc(bomTitle(root.b))}</a>`}}
- return{pic:box(picX,off,pw,ph),html:svg('vcn',lines)+out,size:`width:${f(W)}px;height:${T}px`}}
+ const top=Math.min(off,...[...sd.l,...sd.r].map(x=>Math.min(x.y-x.h/2-(x.cap?22:0),x.H?x.y-x.H/2:Infinity)));
+ return{pic:box(picX,off,pw,ph),html:svg('vcn',lines)+out,size:`width:${f(W)}px;height:${T}px;margin-top:${f(-top)}px`}}
 const PR=1540/1140; // height to width of the pictures
 /* room kept beside a name for its quantity: one character needs less */
 const qRoom=q=>q==null||num(q).length<2?22:30;
@@ -458,8 +460,8 @@ function renderView(id){const v=get('ini_views',id);
  const extra=[...nums.keys()].filter(p=>!order.includes(p));
  const pc=n=>(+n*100).toFixed(2)+'%';
  const room=(V.clientWidth||(window.innerWidth>900?window.innerWidth-260:window.innerWidth))-36;
- const img=`<img src="${esc(vpic(v))}" alt="${esc(root?pname(root.p):v.name||'')}">`,c=vpic(v)?pictureTree(root,spots,room):null;
- const html=head(v.name||v.id)+(c?`<div class="vcv" style="${c.size}"><div class="vbox" style="${c.pic}">${img}</div>${c.html}</div>`
+ const img=`<img src="${esc(vpic(v))}" alt="${esc(root?pname(root.p):v.name||'')}">`,c=vpic(v)?pictureTree(root,spots,room,window.innerHeight-93):null;V.classList.toggle('mid',!!c);
+ const html=head(v.name||v.id)+(c?`<div class="vmid"><div class="vcv" style="${c.size}"><div class="vbox" style="${c.pic}">${img}</div>${c.html}</div></div>`
   :`<div class="vstage"><div class="vbox">${vpic(v)?img:''}${spots.map(s=>`<a class="vnum" href="${plink(s.p)}" aria-label="${esc(pname(s.p))}" style="left:${pc(s.nx==null?s.x:s.nx)};top:${pc(s.ny==null?s.y:s.ny)}">${nums.get(S_(s.p))}</a>`).join('')}</div></div>`
   +`<div class="vlist">${root?rowH(root.p,'fin',new Map())+(root.b?`<div class="vrb">${bomChip(root.b)}</div>`:'')+listH(root,nums):''}${extra.length?`${root?'<p class="vcap">In the picture, not in the BOM</p>':''}${extra.map(p=>rowH(p,'dash',nums)).join('')}`:''}</div>`);
  /* redraw only when something changed, and keep the picture and the scroll where they are */
@@ -479,7 +481,7 @@ setInterval(loadView,60000);
 let RZ;window.addEventListener('resize',()=>{clearTimeout(RZ);RZ=setTimeout(()=>{if(AUTHED&&route().kind==='v')render()},120)});
 
 /* ---------- render ---------- */
-function render(){if(!AUTHED&&!USER)return;drawNav();
+function render(){if(!AUTHED&&!USER)return;drawNav();if(route().kind!=='v'||NOACCESS)V.classList.remove('mid');
  if(NOACCESS){V.innerHTML=pageHead('items','INI','Access refused')+`<p class="pad">Ask your admin for access.<br><span style="opacity:.7">Signed in as ${esc(EMAIL)}</span></p><p class="pad"><button class="btn" id="so2">Sign out</button></p>`;document.getElementById('so2').onclick=signOut;return}
  const r=route();
  if(r.kind==='activities'){renderActivities();return}
@@ -507,7 +509,7 @@ let TT;function toast(m){const e=document.getElementById('toast');e.textContent=
 
 /* ---------- sign-in ---------- */
 let LMAIL=localStorage.getItem('ini.email')||localStorage.getItem('tasks.email')||'';
-function showLogin(msg){document.body.classList.add('out');
+function showLogin(msg){V.classList.remove('mid');document.body.classList.add('out');
  V.innerHTML=`<div class="login"><div class="lbrand"><span class="logo">${LOGO}</span></div><p class="note">You stay signed in on this device after that.</p><form id="lf1" method="post" action="#"><div class="fld"><label for="lemail">Email</label><input id="lemail" name="email" type="email" autocomplete="username" autocapitalize="none" required value="${esc(LMAIL)}"></div><div class="fld"><label for="lpass">Password</label><input id="lpass" name="password" type="password" autocomplete="current-password" required></div><button class="btn pri" style="width:100%">Sign in</button></form><p class="lerr" id="lerr" role="alert">${esc(msg||'')}</p></div>`}
 const lerr=m=>{const e=document.getElementById('lerr');if(e)e.textContent=m};
 V.addEventListener('submit',async e=>{if(e.target.id!=='lf1')return;e.preventDefault();

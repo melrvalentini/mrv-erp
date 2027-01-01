@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-v="13">
+<html lang="en" data-v="14">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -161,7 +161,10 @@ a.rt:hover{color:var(--acc)}
 .vstage{display:flex;justify-content:center;padding:4px 0 22px}
 .vbox{position:relative;flex:none;width:326px;max-width:100%}
 .vbox img{display:block;width:100%;height:auto}
-.vcv{position:relative;margin:16px 0 0}
+/* the picture with its cards sits in the middle of the space under the title; taller than the window, it starts at the top and scrolls */
+main.mid{padding-bottom:12px}
+.vmid{min-height:calc(100vh - 93px);min-height:calc(100dvh - 93px);display:flex;flex-direction:column;justify-content:center}
+.vcv{position:relative;flex:none}
 .vcv .vbox{position:absolute;max-width:none}
 .vcn,.vln{position:absolute;left:0;top:0;pointer-events:none}
 .vcn path{stroke:var(--edge);stroke-width:1.5}
