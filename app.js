@@ -1,5 +1,5 @@
 'use strict';
-const INIV='15'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
+const INIV='16'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
 /* INI — VALENTINI manufacturing and customers. Data: Supabase tables copied from Directus. */
 const CFG={url:'https://tawsbbdlmzkigeusooiz.supabase.co',key:'sb_publishable_G62USD8x2PigApioMKbbTQ_nqYrnucH'};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'ini.auth'}});
@@ -394,6 +394,9 @@ const bomChip=b=>`<a class="vbom" href="#/c/bom/${encodeURIComponent(b.id)}">${e
 const textW=(t,px)=>{let w=0;for(const c of S_(t))w+=/[iljtfrI.,:;'|()![\]\/ -]/.test(c)?.27:/[mwMW@%]/.test(c)?.88:/[A-Z&]/.test(c)?.67:/\d/.test(c)?.6:.56;return w*px*1.02};
 function textLines(t,room,px,max){let n=1,c=0;const sp=.27*px;for(const w of S_(t).split(/\s+/)){const l=textW(w,px);if(c&&c+sp+l>room){n++;c=0}else if(c)c+=sp;if(l>room){n+=Math.ceil(l/room)-1;c=l%room}else c+=l}return Math.min(n,max)}
 const subT=(p,x)=>[p,pstock(p),x].filter(Boolean).join(' · ');
+/* in a window too low for it all, everything is drawn a little smaller, down to 82%, before the page has to scroll */
+function fitTree(root,spots,W,tall){let c=pictureTree(root,spots,W,tall);if(!c||c.T<=tall)return c;
+ const z=Math.max(.82,tall/c.T);c=pictureTree(root,spots,W/z,tall/z)||c;c.size+=`;transform:scale(${z.toFixed(4)});transform-origin:0 0;margin-bottom:${(-c.T*(1-z)).toFixed(1)}px`;return c}
 function pictureTree(root,spots,W,tall){
  const GAP=8,kids=root?root.kids.slice():[],inTree=new Set();(function w(n){if(n){inTree.add(n.p);n.kids.forEach(k=>w(k.n))}})(root);
  const sd={l:[],r:[]};
@@ -449,7 +452,7 @@ function pictureTree(root,spots,W,tall){
  if(root){const ty=H+28;out+=`<a class="vk fin" href="${plink(root.p)}" style="${box(cx-cw/2,ty,cw,50)}">${esc(pname(root.p))}<small>${esc(subT(root.p))}</small></a>`;
   if(root.b){const w=bw,right=chipR,x=right?cx+cw/2+16:cx-cw/2-16-w;lines+=`<path d="M${f(right?cx+cw/2:cx-cw/2)} ${f(ty+25)}h${right?16:-16}"/>`;out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(root.b.id)}" style="${box(x,ty+12,w,26)}">${esc(bomTitle(root.b))}</a>`}}
  const top=Math.min(off,...[...sd.l,...sd.r].map(x=>Math.min(x.y-x.h/2-(x.cap?22:0),x.H?x.cy-x.H/2:Infinity)));
- return{pic:box(picX,off,pw,ph),html:svg('vcn',lines)+out,size:`width:${f(W)}px;height:${T}px;margin-top:${f(-top)}px`}}
+ return{T:T-top,pic:box(picX,off,pw,ph),html:svg('vcn',lines)+out,size:`width:${f(W)}px;height:${T}px;margin-top:${f(-top)}px`}}
 const PR=1540/1140; // height to width of the pictures
 /* room kept beside a name for its quantity: one character needs less */
 const qRoom=q=>q==null||num(q).length<2?22:30;
@@ -467,7 +470,7 @@ function renderView(id){const v=get('ini_views',id);
  const extra=[...nums.keys()].filter(p=>!order.includes(p));
  const pc=n=>(+n*100).toFixed(2)+'%';
  const room=(V.clientWidth||(window.innerWidth>900?window.innerWidth-260:window.innerWidth))-36;
- const img=`<img src="${esc(vpic(v))}" alt="${esc(root?pname(root.p):v.name||'')}">`,c=vpic(v)?pictureTree(root,spots,room,window.innerHeight-93):null;V.classList.toggle('mid',!!c);
+ const img=`<img src="${esc(vpic(v))}" alt="${esc(root?pname(root.p):v.name||'')}">`,c=vpic(v)?fitTree(root,spots,room,window.innerHeight-93):null;V.classList.toggle('mid',!!c);
  const html=head(v.name||v.id)+(c?`<div class="vmid"><div class="vcv" style="${c.size}"><div class="vbox" style="${c.pic}">${img}</div>${c.html}</div></div>`
   :`<div class="vstage"><div class="vbox">${vpic(v)?img:''}${spots.map(s=>`<a class="vnum" href="${plink(s.p)}" aria-label="${esc(pname(s.p))}" style="left:${pc(s.nx==null?s.x:s.nx)};top:${pc(s.ny==null?s.y:s.ny)}">${nums.get(S_(s.p))}</a>`).join('')}</div></div>`
   +`<div class="vlist">${root?rowH(root.p,'fin',new Map())+(root.b?`<div class="vrb">${bomChip(root.b)}</div>`:'')+listH(root,nums):''}${extra.length?`${root?'<p class="vcap">In the picture, not in the BOM</p>':''}${extra.map(p=>rowH(p,'dash',nums)).join('')}`:''}</div>`);
