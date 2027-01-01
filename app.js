@@ -2,7 +2,7 @@
 /* INI — VALENTINI manufacturing and customers. Data: Supabase tables copied from Directus. */
 const CFG={url:'https://tawsbbdlmzkigeusooiz.supabase.co',key:'sb_publishable_G62USD8x2PigApioMKbbTQ_nqYrnucH'};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'ini.auth'}});
-const V=document.getElementById('view'),NAV=document.getElementById('navlist'),MB=document.getElementById('mbox'),MODAL=document.getElementById('modal');
+const V=document.getElementById('view'),NAV=document.getElementById('navlist'),NAVV=document.getElementById('navviews'),MB=document.getElementById('mbox'),MODAL=document.getElementById('modal');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cap=s=>s?String(s).charAt(0).toUpperCase()+String(s).slice(1):'';
 const S_=v=>v==null?'':String(v);
@@ -43,12 +43,13 @@ function statusOpts(t){const f=C[t].fields.find(x=>x.k==='status');const base=(f
 
 /* ---------- data ---------- */
 let DB={},IDX={},USER=null,EMAIL='',MEMBERS=[],LOADED=0,AUTHED=false,LOADING=false,NOACCESS=false;
-const TABLES=['contacts','opportunities','contacts_opportunities','transactions','products_transactions','items','item_movements','item_movements_contacts','products','bom','products_bom_in','products_bom_out','bom_products_line','mo','po','products_po','stock_movements','stock_movements_initiator'];
+const TABLES=['contacts','opportunities','contacts_opportunities','transactions','products_transactions','items','item_movements','item_movements_contacts','products','bom','products_bom_in','products_bom_out','bom_products_line','mo','po','products_po','stock_movements','stock_movements_initiator','ini_views'];
 const rows=t=>DB[t]||[];
 function reindex(t){const m=new Map();for(const r of rows(t))m.set(S_(r.id),r);IDX[t]=m}
 const get=(t,id)=>id==null||id===''?null:(IDX[t]||new Map()).get(S_(id))||null;
-function put(t,r){const a=DB[t]||(DB[t]=[]);const i=a.findIndex(x=>S_(x.id)===S_(r.id));if(i>=0)a[i]=r;else a.push(r);reindex(t);saveCache()}
-function drop(t,id){DB[t]=rows(t).filter(x=>S_(x.id)!==S_(id));reindex(t);saveCache()}
+let EDITS=0;
+function put(t,r){EDITS++;const a=DB[t]||(DB[t]=[]);const i=a.findIndex(x=>S_(x.id)===S_(r.id));if(i>=0)a[i]=r;else a.push(r);reindex(t);saveCache()}
+function drop(t,id){EDITS++;DB[t]=rows(t).filter(x=>S_(x.id)!==S_(id));reindex(t);saveCache()}
 function saveCache(){if(!USER)return;try{localStorage.setItem('ini.cache.'+USER,JSON.stringify({at:LOADED,db:DB,members:MEMBERS}))}catch(e){}}
 function loadCache(u){try{const c=JSON.parse(localStorage.getItem('ini.cache.'+u)||'null');if(c&&c.db){DB=c.db;MEMBERS=c.members||[];LOADED=c.at||0;for(const t of TABLES)reindex(t);return true}}catch(e){}return false}
 async function loadAll(){
@@ -164,7 +165,10 @@ function navHTML(list,depth){return list.map(n=>{const key=n.r||n.folder;const l
  const tog=n.kids?`<button class="ntog${OPEN[key]?' on':''}" data-tog="${key}" aria-label="${OPEN[key]?'Close':'Open'} ${esc(lab)}" aria-expanded="${!!OPEN[key]}">${ic('chev',16)}</button>`:'';
  const main=n.r?`<a href="#/${n.r}" class="nl${on?' cur':''}" style="padding-left:${10+depth*18}px"${on?' aria-current="page"':''}><span class="ni ni-${ico}">${ic(ico)}</span><span class="nt">${esc(lab)}</span></a>`:`<button class="nl" data-tog="${key}" style="padding-left:${10+depth*18}px" aria-expanded="${!!OPEN[key]}"><span class="ni ni-${ico}">${ic(ico)}</span><span class="nt">${esc(lab)}</span></button>`;
  return `<div class="ni-row">${main}${tog}</div>${n.kids&&OPEN[key]?navHTML(n.kids,depth+1):''}`}).join('')}
-function drawNav(){NAV.innerHTML=navHTML(NAVTREE,0)}
+let NAVH='';
+function drawNav(){NAV.innerHTML=navHTML(NAVTREE,0);
+ const cur=route();const cards=views().map(v=>{const on=cur.kind==='v'&&cur.t===S_(v.id);return`<a class="vcard${on?' cur':''}" href="#/v/${encodeURIComponent(v.id)}"${on?' aria-current="page"':''}>${vpic(v)?`<img src="${esc(vpic(v))}" alt="">`:''}<b>${esc(v.name||v.id)}</b></a>`}).join('');if(cards!==NAVH)NAVV.innerHTML=NAVH=cards}
+NAVV.addEventListener('click',e=>{if(e.target.closest('a'))document.body.classList.remove('navon')});
 NAV.addEventListener('click',e=>{const b=e.target.closest('[data-tog]');if(b){e.preventDefault();OPEN[b.dataset.tog]=!OPEN[b.dataset.tog];localStorage.setItem('ini.navopen',JSON.stringify(OPEN));drawNav();return}if(e.target.closest('a'))document.body.classList.remove('navon')});
 document.getElementById('scrim').addEventListener('click',()=>document.body.classList.remove('navon'));
 
@@ -368,11 +372,72 @@ async function renderActivities(){V.innerHTML=pageHead('activities','VALENTINI',
  if(error){f.innerHTML=`<p class="none">${esc(navigator.onLine?'Couldn’t load activities: '+error.message:'Activities need a connection.')}</p>`;return}
  f.innerHTML=groupDays(data||[],true)+'<p class="note">Every create, edit, delete and link in these sections shows here, newest first. Older Directus history wasn’t copied over.</p>'}
 
+/* ---------- visual views ---------- */
+/* A view = a picture, spots on it that point at products, and the product's BOM tree. Pictures and spots live in the ini_views table, never in this repo.
+   spot: p product code, x/y point on the picture (0 to 1), side l|r where the name sits, nx/ny place of the number on a phone when it differs. */
+const views=()=>rows('ini_views').slice().sort((a,b)=>(a.sort||0)-(b.sort||0)||S_(a.id).localeCompare(S_(b.id)));
+const vpic=v=>/^data:image\//.test(v.picture||'')?v.picture:'';
+const bomIns=b=>rows('products_bom_in').filter(j=>S_(j.bom_id)===S_(b)&&j.products_id).sort((a,c)=>a.id-c.id);
+/* a product can have several BOMs: the newest one counts, an archived one only when there is no other. Same rule as maker() in Atelier. */
+function maker(pid){return rows('products_bom_out').filter(j=>S_(j.products_id)===S_(pid)).map(j=>get('bom',j.bom_id)).filter(Boolean).sort((a,b)=>(a.status==='archived')-(b.status==='archived')||(Date.parse(b.date_created)||0)-(Date.parse(a.date_created)||0)||S_(a.id).localeCompare(S_(b.id)))[0]||null}
+function bomNode(pid,path){path=path||[];const b=path.includes(S_(pid))?null:maker(pid);return{p:S_(pid),b,kids:b?bomIns(b.id).map(j=>({q:j.multiple,n:bomNode(j.products_id,path.concat(S_(pid)))})):[]}}
+const pname=pid=>(get('products',pid)||{}).name||S_(pid);
+const pstock=pid=>{const p=get('products',pid);return p&&p.stock!=null?num(p.stock)+' in stock':''};
+const plink=pid=>`#/c/products/${encodeURIComponent(pid)}`;
+const qtyH=q=>`<b class="vq${q==null?' e':''}">× ${q==null?'–':esc(num(q))}</b>`;
+const bomChip=b=>`<a class="vbom" href="#/c/bom/${encodeURIComponent(b.id)}">${esc(bomTitle(b))}</a>`;
+/* Packs the tree: each row is filled from what really sits on it, so a card with no BOM slides under its neighbour's branch. A parent stays centred under its inputs.
+   L/R = how far the branch reaches left and right of its centre on each row; rows go card, BOM label, card, BOM label… upwards. Sets k.gap, the room before each input. */
+const VC=100,VG=10;
+function packTree(n,half){const L=[-half],R=[half];if(n.b){const h=(Math.max(6,bomTitle(n.b).length)*6.8+38)/2;L[1]=-h;R[1]=h}
+ if(n.kids.length){const al=[],ar=[];let x=0,prev=0;
+  n.kids.forEach((k,i)=>{const c=packTree(k.n,VC/2);prev=x;if(i){x=-Infinity;c.L.forEach((l,r)=>{if(ar[r]!==undefined)x=Math.max(x,ar[r]-l+VG)})}
+   k.gap=i?x-prev-VC:0;c.L.forEach((l,r)=>{al[r]=al[r]===undefined?x+l:Math.min(al[r],x+l);ar[r]=ar[r]===undefined?x+c.R[r]:Math.max(ar[r],x+c.R[r])})});
+  al.forEach((l,r)=>{L[r+2]=l-x/2;R[r+2]=ar[r]-x/2})}
+ return{L,R}}
+/* one height for every card, so rows line up across branches */
+function cardH(n,root){const w=S_(pname(n.p)).split(/\s+/);let li=1,c=0;for(const x of w){if(c&&c+1+x.length>13){li++;c=x.length}else c+=(c?1:0)+x.length}
+ return Math.max(root?0:16+Math.min(li,3)*16.25+(pstock(n.p)?30:15),...n.kids.map(k=>cardH(k.n)))}
+function nodeH(n,root){const st=pstock(n.p);
+ const card=`<a class="vn${root?' fin':n.b?'':' raw'}" href="${plink(n.p)}" title="${esc(pname(n.p))}"><span>${esc(pname(n.p))}</span><small>${esc(n.p)}</small>${st?`<small>${esc(st)}</small>`:''}</a>`;
+ return`${n.kids.length?`<div class="kids" style="width:${+n.kids.reduce((w,k)=>w+VC+k.gap,0).toFixed(1)}px">${n.kids.map(k=>`<div class="kid"${k.gap?` style="margin-left:${+k.gap.toFixed(1)}px"`:''}>${nodeH(k.n)}<div class="stem lab">${qtyH(k.q)}</div></div>`).join('')}</div><div class="stem"></div>`:''}${n.b?bomChip(n.b)+'<div class="stem"></div>':''}${card}`}
+function treeH(n){const c=packTree(n,Math.max(200,S_(pname(n.p)).length*9+34)/2);const l=Math.min(...c.L),r=Math.max(...c.R);
+ return`<div class="vtree" style="width:${Math.ceil(r-l)}px;--ch:${Math.ceil(Math.max(76,cardH(n,true)))}px"><div class="vroot" style="margin-left:${Math.ceil(-l)}px">${nodeH(n,true)}</div></div>`}
+function rowH(pid,cls,nums,tail){const st=pstock(pid),i=nums.get(pid);return`<a class="vr ${cls}" href="${plink(pid)}">${i?`<i class="vnum">${i}</i>`:''}<span>${esc(pname(pid))}<small>${esc(pid)}${st?' · '+esc(st):''}</small></span>${tail||''}</a>`}
+function listH(n,nums){return n.kids.length?`<ul>${n.kids.map(k=>`<li>${rowH(k.n.p,nums.has(k.n.p)?'seen':n.b&&!k.n.b?'raw':'',nums,qtyH(k.q))}${listH(k.n,nums)}</li>`).join('')}</ul>`:''}
+function renderView(id){const v=get('ini_views',id);
+ const head=t=>`<header class="ph vph"><button class="menu ico" data-menu="1" aria-label="Menu">${ic('menu',20)}</button><div class="pt"><h1>${esc(t)}</h1></div><span class="sp"></span>${rbtn()}</header>`;
+ if(!v){V.innerHTML=head(id||'')+`<p class="none">${LOADING||!AUTHED?'Loading…':'This view isn’t here anymore.'}</p>`;return}
+ const root=v.product&&get('products',v.product)?bomNode(v.product):null;
+ const spots=(Array.isArray(v.spots)?v.spots:[]).filter(s=>get('products',s.p));
+ const order=[];(function walk(n){if(!n)return;order.push(n.p);n.kids.forEach(k=>walk(k.n))})(root);
+ const at=s=>{const i=order.indexOf(S_(s.p));return i<0?1e6:i};
+ const nums=new Map();spots.slice().sort((a,b)=>at(a)-at(b)).forEach(s=>{if(!nums.has(S_(s.p)))nums.set(S_(s.p),nums.size+1)});
+ const extra=[...nums.keys()].filter(p=>!order.includes(p));
+ const pc=n=>(+n*100).toFixed(2)+'%';
+ const spotH=s=>{const l=s.side==='l';return`<a class="vs ${l?'l':'r'}" href="${plink(s.p)}"><i class="ln" style="top:${pc(s.y)};${l?'right':'left'}:${pc(l?1-s.x:s.x)}"></i><i class="dt" style="left:${pc(s.x)};top:${pc(s.y)}"></i><span class="lb" style="top:${pc(s.y)}">${esc(pname(s.p))}<small>${esc(s.p)}</small></span></a><a class="vnum" href="${plink(s.p)}" aria-label="${esc(pname(s.p))}" style="left:${pc(s.nx==null?s.x:s.nx)};top:${pc(s.ny==null?s.y:s.ny)}">${nums.get(S_(s.p))}</a>`};
+ const html=head(v.name||v.id)+`<div class="vstage"><div class="vbox">${vpic(v)?`<img src="${esc(vpic(v))}" alt="${esc(root?pname(root.p):v.name||'')}">`:''}${spots.map(spotH).join('')}</div></div>`
+  +(root?`<div class="vwide">${treeH(root)}</div>`:'')
+  +`<div class="vlist">${root?rowH(root.p,'fin',new Map())+(root.b?`<div class="vrb">${bomChip(root.b)}</div>`:'')+listH(root,nums):''}${extra.length?`${root?'<p class="vcap">In the picture, not in the BOM</p>':''}${extra.map(p=>rowH(p,'dash',nums)).join('')}`:''}</div>`;
+ /* redraw only when something changed, and keep the picture and the scroll where they are */
+ const old=V.querySelector('.vbox img');if(old&&VH===html){const b=V.querySelector('.rnd.spin');if(b)b.classList.remove('spin');return}
+ const y=window.scrollY,x=(V.querySelector('.vwide')||{}).scrollLeft||0;V.innerHTML=VH=html;
+ const im=V.querySelector('.vbox img');if(old&&im&&old.getAttribute('src')===im.getAttribute('src')){im.replaceWith(old);window.scrollTo(0,y);const w=V.querySelector('.vwide');if(w)w.scrollLeft=x}}
+let VH='';
+/* while a view is open, re-read the products and BOMs every minute, as Atelier does */
+async function loadView(){if(LOADING||!AUTHED||document.visibilityState!=='visible'||route().kind!=='v')return;
+ const ts=['products','bom','products_bom_in','products_bom_out'],n=EDITS;let res;
+ try{res=await Promise.all(ts.map(t=>sb.from(t).select('*').range(0,9999)))}catch(e){return}
+ if(LOADING||n!==EDITS||res.some(r=>r.error||!r.data))return;
+ ts.forEach((t,i)=>{DB[t]=res[i].data;reindex(t)});saveCache();if(route().kind==='v')render()}
+setInterval(loadView,60000);
+
 /* ---------- render ---------- */
 function render(){if(!AUTHED&&!USER)return;drawNav();
  if(NOACCESS){V.innerHTML=pageHead('items','INI','Access refused')+`<p class="pad">Ask your admin for access.<br><span style="opacity:.7">Signed in as ${esc(EMAIL)}</span></p><p class="pad"><button class="btn" id="so2">Sign out</button></p>`;document.getElementById('so2').onclick=signOut;return}
  const r=route();
  if(r.kind==='activities'){renderActivities();return}
+ if(r.kind==='v'){renderView(r.t);return}
  if(r.kind==='c'&&C[r.t]){if(r.id)renderRec(r.t,r.id,r.q);else renderList(r.t,r.q);return}
  go('c/items')}
 
@@ -396,7 +461,7 @@ async function signOut(){if(!confirm('Sign out of INI on this device?'))return;t
  localStorage.removeItem('ini.cache.'+USER);localStorage.removeItem('ini.lastUser');USER=null;AUTHED=false;DB={};IDX={};F=null;showLogin()}
 document.getElementById('signout').addEventListener('click',signOut);
 document.getElementById('refresh').addEventListener('click',()=>loadAll());
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&AUTHED&&Date.now()-LOADED>60000&&!dirtyKeys().length)loadAll()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!AUTHED)return;if(Date.now()-LOADED>60000&&!dirtyKeys().length)loadAll();else loadView()});
 window.addEventListener('online',()=>{if(AUTHED)loadAll()});
 async function boot(){
  const last=localStorage.getItem('ini.lastUser');
