@@ -1,4 +1,5 @@
 'use strict';
+const INIV='10'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
 /* INI — VALENTINI manufacturing and customers. Data: Supabase tables copied from Directus. */
 const CFG={url:'https://tawsbbdlmzkigeusooiz.supabase.co',key:'sb_publishable_G62USD8x2PigApioMKbbTQ_nqYrnucH'};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'ini.auth'}});
@@ -72,9 +73,11 @@ function errText(e){const m=(e&&(e.message||e.details))||String(e);
  if(/row-level security|permission denied/i.test(m))return'This account can’t change that.';
  if(/invalid input syntax/i.test(m))return'One of the values isn’t in the right format.';
  return m}
-async function ins(t,o){const{data,error}=await sb.from(t).insert(o).select().single();if(error)throw error;put(t,data);return data}
-async function upd(t,id,p){const{data,error}=await sb.from(t).update(p).eq('id',id).select().single();if(error)throw error;put(t,data);return data}
-async function del(t,id){const{error}=await sb.from(t).delete().eq('id',id);if(error)throw error;drop(t,id)}
+let WRITES=0;
+const busy=async f=>{WRITES++;try{return await f}finally{WRITES--}};
+async function ins(t,o){const{data,error}=await busy(sb.from(t).insert(o).select().single());if(error)throw error;put(t,data);return data}
+async function upd(t,id,p){const{data,error}=await busy(sb.from(t).update(p).eq('id',id).select().single());if(error)throw error;put(t,data);return data}
+async function del(t,id){const{error}=await busy(sb.from(t).delete().eq('id',id));if(error)throw error;drop(t,id)}
 
 /* ---------- formatting ---------- */
 const nm=c=>{if(!c)return'';const n=[c.first_name,c.last_name].filter(Boolean).join(' ');return n&&c.company?n+' · '+c.company:n||c.company||c.email||'Contact'};
@@ -238,7 +241,7 @@ function relHTML(t,r,rel,i){const list=relRows(t,r,rel);const tgt=rel.target||nu
  return`<section class="rel"><header><h3>${esc(rel.label)} <span class="cnt">${list.length}</span></h3><span class="sp"></span>${canNew?`<a class="btn sm" href="#/c/${rel.target}/new?${rel.fk}=${encodeURIComponent(r.id)}">New</a>`:''}${!(rel.max&&list.length>=rel.max)?`<button class="btn sm" data-link="${i}">Link</button>`:''}</header>
  ${list.length?`<ul class="rl">${list.map(x=>`<li>${x.open?`<a href="#/c/${x.open[0]}/${encodeURIComponent(x.open[1])}" class="rt">`:'<span class="rt">'}${x.kind?`<small>${esc(x.kind)}</small> `:''}${esc(x.title)}${x.open?'</a>':'</span>'}${x.st?pill(x.tt,x.st):''}${rel.extra&&x.j?rel.extra.map(e=>`<label class="jx"><span>${esc(e.label)}</span><input type="number" step="any" inputmode="decimal" value="${esc(num(x.j[e.k]))}" data-jx="${rel.junction}|${x.j.id}|${e.k}" aria-label="${esc(e.label)} for ${esc(x.title)}"></label>`).join(''):''}<button class="ico" data-unlink="${esc(x.un)}" aria-label="Remove link to ${esc(x.title)}" title="Remove link">×</button></li>`).join('')}</ul>`:'<p class="none">None linked.</p>'}</section>`}
 function renderRec(t,id,q){
- if(!F||F.t!==t||S_(F.id)!==S_(id))startForm(t,id,q);
+ if(!F||F.t!==t||S_(F.id)!==S_(id)||(F.isNew&&id!=='new'&&get(t,id)))startForm(t,id,q);
  const r=F.isNew?null:get(t,id);
  if(!F.isNew&&!r){V.innerHTML=pageHead(C[t].icon,C[t].label,'Not found')+`<p class="pad">This ${esc(C[t].one)} isn’t here. It may have been deleted. <a href="#/c/${t}">Back to ${esc(C[t].label)}</a></p>`;return}
  const title=F.isNew?'New '+C[t].one:C[t].title(r);const dk=dirtyKeys();
@@ -265,7 +268,7 @@ V.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('tr[data-o
 V.addEventListener('submit',e=>{if(e.target.id==='form'){e.preventDefault();save()}});
 V.addEventListener('click',async e=>{const el=e.target;
  if(el.closest('[data-menu]')){document.body.classList.add('navon');return}
- const rf=el.closest('[data-rf]');if(rf){if(LOADING)return;rf.classList.add('spin');loadAll();return}
+ const rf=el.closest('[data-rf]');if(rf){if(LOADING)return;rf.classList.add('spin');loadAll();checkVersion();return}
  const tr=el.closest('tr[data-open]');if(tr){const r=route();go(`c/${r.t}/${encodeURIComponent(tr.dataset.open)}`);return}
  const so=el.closest('[data-sort]');if(so){const r=route();const s=lst(r.t,r.q);const i=+so.dataset.sort;s.sort=s.sort&&s.sort.c===i?{c:i,d:-s.sort.d}:{c:i,d:1};renderList(r.t,r.q);return}
  if(el.closest('#fbtn')){const r=route();const s=lst(r.t,r.q);s.show=!s.show;renderList(r.t,r.q);return}
@@ -441,6 +444,21 @@ function render(){if(!AUTHED&&!USER)return;drawNav();
  if(r.kind==='c'&&C[r.t]){if(r.id)renderRec(r.t,r.id,r.q);else renderList(r.t,r.q);return}
  go('c/items')}
 
+/* ---------- new versions ---------- */
+/* An app left open on a phone keeps running the version it was opened with. So on coming back, on Refresh and every half hour, ask which version is live and reload once when it's another one.
+   Never while something is being edited, chosen, typed or saved: then it waits. The same version is tried once in ten minutes, so it can't loop. */
+let NEWV=document.documentElement.dataset.v===INIV?null:document.documentElement.dataset.v||'0',VCHECK=0;
+const calm=()=>!WRITES&&!PICK&&!(F&&(F.isNew||dirtyKeys().length))&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+const reloadPage=()=>location.reload();
+function tryReload(){if(!NEWV||!calm())return;
+ try{const u=JSON.parse(localStorage.getItem('ini.up')||'null');if(u&&u.v===NEWV&&Date.now()-u.at<600000)return;localStorage.setItem('ini.up',JSON.stringify({v:NEWV,at:Date.now()}));if(!localStorage.getItem('ini.up'))return}catch(e){return}
+ reloadPage()}
+async function checkVersion(){if(!navigator.onLine||Date.now()-VCHECK<5000)return;VCHECK=Date.now();
+ try{const r=await fetch('index.html',{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/<html[^>]* data-v="(\d+)"/);if(m){NEWV=m[1]===INIV?null:m[1];tryReload()}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion()});
+window.addEventListener('pageshow',e=>{if(e.persisted)checkVersion()});
+setInterval(checkVersion,1800000);setInterval(tryReload,5000);
+
 /* ---------- toast ---------- */
 let TT;function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('on');clearTimeout(TT);TT=setTimeout(()=>e.classList.remove('on'),2600)}
 
@@ -460,7 +478,7 @@ function signedIn(s){const id=s.user.id;if(USER!==id){USER=id;loadCache(id);loca
 async function signOut(){if(!confirm('Sign out of INI on this device?'))return;try{await sb.auth.signOut({scope:'local'})}catch(e){}
  localStorage.removeItem('ini.cache.'+USER);localStorage.removeItem('ini.lastUser');USER=null;AUTHED=false;DB={};IDX={};F=null;showLogin()}
 document.getElementById('signout').addEventListener('click',signOut);
-document.getElementById('refresh').addEventListener('click',()=>loadAll());
+document.getElementById('refresh').addEventListener('click',()=>{loadAll();checkVersion()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!AUTHED)return;if(Date.now()-LOADED>60000&&!dirtyKeys().length)loadAll();else loadView()});
 window.addEventListener('online',()=>{if(AUTHED)loadAll()});
 async function boot(){
@@ -475,4 +493,4 @@ async function boot(){
 }
 document.getElementById('brandlogo').innerHTML=LOGO;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
-boot();
+boot();tryReload();
