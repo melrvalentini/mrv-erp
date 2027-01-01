@@ -1,5 +1,5 @@
 'use strict';
-const INIV='25'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
+const INIV='26'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
 /* INI — VALENTINI manufacturing and customers. Data: Supabase tables copied from Directus. */
 const CFG={url:'https://tawsbbdlmzkigeusooiz.supabase.co',key:'sb_publishable_G62USD8x2PigApioMKbbTQ_nqYrnucH'};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'ini.auth'}});
@@ -404,7 +404,7 @@ function shareBoms(root,side){const at=new Map();
 /* It never goes past the bottom of the screen while there is another way: it gets wider first, with a sideways scroll, and only in a low window the text gets smaller. */
 let FIT={};
 function fitTree(root,spots,W,tall){
- const key=JSON.stringify([root,spots,W,tall,rows('products').map(p=>[p.id,p.name,p.stock]),rows('bom').map(b=>b.name)]);if(FIT.key!==key)FIT={key,c:fitNew(root,spots,W,tall)};return FIT.c}
+ const key=JSON.stringify([root,spots,W,tall,rows('products').map(p=>[p.id,p.name,p.stock]),rows('bom').map(b=>b.name),[...SH]]);if(FIT.key!==key)FIT={key,c:fitNew(root,spots,W,tall)};return FIT.c}
 function fitNew(root,spots,W,tall){
  const sd=new Map(spots.map(s=>[S_(s.p),sideOf(s)]));if(root)shareBoms(root,p=>sd.get(p)||'r');
  for(const z of[1,.94,.88,.82,.76]){const c=pictureTree(root,spots,W/z,(tall-14)/z);if(c&&(c.T*z<=tall||z===.76))return scaled(c,z)}
@@ -469,7 +469,7 @@ function bestTree(n,W,P,max=136){let b=null;for(const w of[136,126,118,110,102,9
    trees(n) gives every size worth having, [{w,h,at,...}], so the caller can take the narrowest that fits the height. at = where its line comes in. */
 const CW=156,LW=204,STEP=18,ROWG=16;
 const lineH=(n,q)=>10+15*textLines(pname(n.p)+' '+subN(n),LW-24-qRoom(q),11.8,4);
-const listRow=(r,t,h)=>`<a class="vpr" href="${plink(r.n.p)}" style="top:${t.toFixed(1)}px;height:${h}px"><em>${esc(pname(r.n.p))} <i>${esc(subN(r.n))}</i></em>${qtyH(r.q)}</a>`;
+const listRow=(r,t,h)=>`<a class="vpr" href="${plink(r.n.p)}" style="top:${t.toFixed(1)}px;height:${h}px"><em>${esc(pname(r.n.p))} <i>${subH(r.n,r.n.same?' · parts shown once':'')}</i></em>${qtyH(r.q,r.n.p)}</a>`;
 /* The line from a card to its spot: faint at the card, full at the dot, which glows a little. Drawn in a box no bigger than the line, so moving and fading stay light. */
 function spotSvg(d,dx,dy){let x=0,y=0;const P=[],f=n=>+n.toFixed(1);for(const[,c,v]of d.matchAll(/([MLHVC])([^A-Z]*)/g)){const n=v.trim().split(/[ ,]+/).map(Number);if(c==='H')P.push([x=n[0],y]);else if(c==='V')P.push([x,y=n[0]]);else for(let i=0;i<n.length;i+=2)P.push([x=n[i],y=n[i+1]])}
  const far=p=>Math.hypot(p[0]-dx,p[1]-dy),z=P[P.length-1],e=far(P[0])>far(z)?P[0]:z,X=P.map(p=>p[0]).concat(dx-28,dx+28),Y=P.map(p=>p[1]).concat(dy-28,dy+28),l=Math.floor(Math.min(...X)),t=Math.floor(Math.min(...Y)),w=Math.ceil(Math.max(...X))-l,h=Math.ceil(Math.max(...Y))-t,id=Math.round(dx*10)+'_'+Math.round(dy*10);
@@ -530,7 +530,7 @@ function pictureTree(root,spots,W0,tall){
  const W=Math.max(W0,sl+sr),mx=2*Math.max(sl,sr)<=W?W/2:sl+(W-sl-sr)/2,picX=mx-pw/2;
  const f=n=>+n.toFixed(1),box=(x,y,w,h)=>`left:${f(x)}px;top:${f(y)}px;width:${f(w)}px;height:${f(h)}px`;
  const svg=(c,b)=>`<svg class="${c}" width="${f(W)}" height="${T}" viewBox="0 0 ${f(W)} ${T}" fill="none" aria-hidden="true">${b}</svg>`;
- const card=(c,n,q,st,x)=>`<span class="${c}${q!==undefined&&qRoom(q)<30?' nq':''}" style="${st}"><em>${esc(pname(n.p))}</em>${q===undefined?'':qtyH(q)}<small>${esc(subN(n))}</small>${x?`<small>${x}</small>`:''}</span>`;
+ const card=(c,n,q,st,x)=>`<span class="${c}${q!==undefined&&qRoom(q)<30?' nq':''}" style="${st}"><em>${esc(pname(n.p))}</em>${qtyH(q,n.p)}<small>${subH(n,n.same?' · parts shown once':'')}</small>${x?`<small>${x}</small>`:''}</span>`;
  const spotL=(s,d)=>{const dx=picX+s.x*pw,dy=off+s.y*ph;return spotSvg(d(dx,dy),dx,dy)};
  const chipB=(b,st,two,g='')=>`<a class="vbom${two?' two':''}"${g} href="#/c/bom/${encodeURIComponent(b.id)}" title="${esc(bomTitle(b))}" style="${st}">${esc(bomTitle(b))}</a>`;
  const reach=(l,edge,y)=>(dx,dy)=>{const g=l?-1:1,pe=l?picX:picX+pw,a=pe+g*10,b=l?Math.max(edge,picX-e):Math.min(edge,picX+pw+e),m=(a+b)/2;return`M${f(dx+g*8)} ${f(dy)}H${f(a)}${Math.abs(dy-y)<1?'':`C${f(m)} ${f(dy)} ${f(m)} ${f(y)} ${f(b)} ${f(y)}`}H${f(edge)}`};
@@ -561,7 +561,7 @@ function pictureTree(root,spots,W0,tall){
  const rail=l=>l?mx-sl+8:mx+sr-8;
  for(const[n,p]of at)if(n.like){const c=chipAt.get(n.like);if(!c)continue;const l=c.l,cm=c.x+c.w/2,my=c.y+c.h/2,far=p.top||p.l!==l,py=p.y+p.h/2,own=at.get(n.like),up=Math.min(c.y,own?own.y:c.y)-8;
   lines+=`<path${G.n(n)} d="${c.low?`M${f(l?c.x:c.x+c.w)} ${f(my)}`:`M${f(cm)} ${f(c.y)}V${f(up)}`}H${f(rail(l))}${far?`V4${p.top?`H${f(p.x+p.w/2)}V${f(p.y)}`:`H${f(rail(p.l))}`}`:''}${p.top?'':`V${f(py)}H${f(p.l?p.x:p.x+p.w)}`}"/>`}
- if(root){const cw=Math.max(170,textW(pname(root.p),15)*1.06+34),ty=Math.min(off+ph+30,T-FIN+30);it('root',root,mx-cw/2,ty,cw,50);out+=`<a class="vk fin" href="${plink(root.p)}" style="${box(mx-cw/2,ty,cw,50)}">${esc(pname(root.p))}<small>${esc(subT(root.p))}</small></a>`;
+ if(root){const cw=Math.max(170,textW(pname(root.p),15)*1.06+34),ty=Math.min(off+ph+30,T-FIN+30);it('root',root,mx-cw/2,ty,cw,50);out+=`<a class="vk fin" href="${plink(root.p)}" style="${box(mx-cw/2,ty,cw,50)}">${esc(pname(root.p))}<small>${rootSub(root.p)}</small></a>`;
   if(root.b){const bw=Math.min(pw+2*e-8,textW(bomTitle(root.b),12)+24);lines+=`<path d="M${f(mx)} ${f(ty+50)}v8"/>`;it('b',root,mx-bw/2,ty+58,bw,26);out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(root.b.id)}" style="${box(mx-bw/2,ty+58,bw,26)}">${esc(bomTitle(root.b))}</a>`}}
  return{T,W,mx,pw,items,py:off+ph/2,pic:box(picX,off,pw,ph),html:svg('vcn',lines)+out,size:`width:${f(W)}px;height:${T}px`}}
 /* ---------- moving the cards by hand ---------- */
@@ -623,10 +623,10 @@ function drawScene(S,W0,tall,pad,fix){
   if(a.l<dx+20&&a.r>dx-20){const x=cl(dx,a.l+12,a.r-12),up=a.y<dy;d=`M${f(x)} ${f(up?a.b:a.t)}${Math.abs(x-dx)<1?'':`L${f(dx)} ${f(up?Math.max(a.b,my-ph/2):Math.min(a.t,my+ph/2))}`}V${f(dy+(up?-8:8))}`}
   else{const l=a.r<dx,g=l?-1:1,e=l?a.r:a.l,pe=(l?mx-pw/2:mx+pw/2)+g*10,s0=g*(e-pe)>12?pe:dx+g*8,b=g*(e-pe)>12?(l?Math.max(e,pe-52):Math.min(e,pe+52)):e,m=(s0+b)/2;d=`M${f(dx+g*8)} ${f(dy)}H${f(s0)}${Math.abs(dy-y)<1?'':`C${f(m)} ${f(dy)} ${f(m)} ${f(y)} ${f(b)} ${f(y)}`}H${f(e)}`}
   return spotSvg(d,dx,dy)};
- const card=(c,n,q,st,x)=>`<span class="${c}${q!==undefined&&qRoom(q)<30?' nq':''}" style="${st}"><em>${esc(pname(n.p))}</em>${q===undefined?'':qtyH(q)}<small>${esc(subN(n))}</small>${x?`<small>${x}</small>`:''}</span>`;
+ const card=(c,n,q,st,x)=>`<span class="${c}${q!==undefined&&qRoom(q)<30?' nq':''}" style="${st}"><em>${esc(pname(n.p))}</em>${qtyH(q,n.p)}<small>${subH(n,n.same?' · parts shown once':'')}</small>${x?`<small>${x}</small>`:''}</span>`;
  const out=B.map(o=>{const k=` data-k="${esc(o.key)}"`+(o.kind==='b'?G.c(o.n):o.kind==='l'?G.c(o.from.n):G.n(o.n)),sp=o.s?dot({o,s:o.s}):'';
   if(o.kind==='b')return`<a class="vbom${o.h>26?' two':''}"${k} href="#/c/bom/${encodeURIComponent(o.n.b.id)}" title="${esc(bomTitle(o.n.b))}" style="${box(o)}">${esc(bomTitle(o.n.b))}</a>`;
-  if(o.kind==='root')return`<a class="vk fin"${k} href="${plink(o.n.p)}" style="${box(o)}">${esc(pname(o.n.p))}<small>${esc(subT(o.n.p))}</small></a>`;
+  if(o.kind==='root')return`<a class="vk fin"${k} href="${plink(o.n.p)}" style="${box(o)}">${esc(pname(o.n.p))}<small>${rootSub(o.n.p)}</small></a>`;
   if(o.kind==='l'){let t=0;return`<div class="vpl"${k} style="${box(o)}">${o.list.map((r,j)=>{const v=listRow(r,t,o.hs[j]);t+=o.hs[j];return v}).join('')}</div>`}
   return`<a class="vp"${k} href="${plink(o.n.p)}">${sp}${card(o.kind==='p'?'vk'+(o.s?' seen':'')+(o.out?' dash':''):'vk sm'+(o.s?' seen':''),o.n,o.out?undefined:o.q??null,box(o),o.out?'not in the BOM':'')}</a>`}).join('');
  return scaled({T,W,mx,pw,pic:`left:${f(mx-pw/2)}px;top:${f(my-ph/2)}px;width:${f(pw)}px;height:${f(ph)}px`,html:svg('vcn',lines)+out,size:`width:${f(W)}px;height:${T}px`},z)}
@@ -674,14 +674,34 @@ V.addEventListener('focusout',()=>lightAt());
 const PR=1540/1140; // height to width of the pictures
 /* room kept beside a name for its quantity: one character needs less */
 const qRoom=q=>q==null||num(q).length<2?22:30;
-const qtyH=q=>`<b class="vq${q==null?' e':''}">× ${q==null?'–':esc(num(q))}</b>`;
-function rowH(pid,cls,nums,tail){const st=pstock(pid),i=nums.get(pid);return`<a class="vr ${cls}" href="${plink(pid)}">${i?`<i class="vnum">${i}</i>`:''}<span>${esc(pname(pid))}<small>${esc(pid)}${st?' · '+esc(st):''}</small></span>${tail||''}</a>`}
+const needH=q=>`<b class="vq${q==null?' e':''}">× ${q==null?'–':esc(num(q))}</b>`;
+const SHORT=' in stock, short for an order';
+function stockH(p,low){const n=num(+(get('products',p)||{}).stock||0),red=SH.has(S_(p));return`<b class="vq have${red?' red':''}${low||n.length>2?' low':''}">${esc(n)}<span class="sro">${red?SHORT:' in stock'}</span></b>`}
+const qtyH=(q,p)=>(q===undefined?'':needH(q))+stockH(p,q===undefined);
+/* the line with the code: the stock written there is hidden while the number on the card says it */
+const subH=(n,x)=>{const st=pstock(n.p);return esc(n.p)+(st?`<span class="ins"> · ${esc(st)}</span>`:'')+(x?esc(x):'')};
+const rootSub=p=>{const red=SH.has(S_(p));return subH({p})+`<span class="have${red?' red':''}"> · ${esc(num(+(get('products',p)||{}).stock||0))}${red?SHORT:' in stock'}</span>`};
+/* BOM = how many go into one suitcase, Stock = how many there are now. Remembered on this device. */
+let NUM=localStorage.getItem('ini.viewnum')==='stock'?'stock':'bom';
+const numH=`<div class="num" role="radiogroup" aria-label="Number on the cards"><button type="button" role="radio" data-num="bom">BOM</button><button type="button" role="radio" data-num="stock">Stock</button></div>`;
+function showNum(k){if(k){NUM=k;localStorage.setItem('ini.viewnum',k)}V.classList.toggle('stk',NUM==='stock');V.querySelectorAll('[data-num]').forEach(b=>{const on=b.dataset.num===NUM;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;if(k&&on)b.focus({preventScroll:true})})}
+V.addEventListener('click',e=>{const b=e.target.closest('[data-num]');if(b)showNum(b.dataset.num)});
+V.addEventListener('keydown',e=>{if(e.target.closest('[data-num]')&&/^Arrow/.test(e.key)){e.preventDefault();showNum(/Left|Up/.test(e.key)?'bom':'stock')}});
+/* What the open manufacturing orders are short of: the same count as plan() in Atelier, keep the two alike.
+   Orders in progress or with a problem take stock first, then the oldest; an order that can't be made takes nothing. */
+let SH=new Set();
+const MO_OPEN=['ready','waiting_parts','waiting_purchase','blocked','in_progress','problem'];
+function shorts(){const have={},out=new Set(),first=m=>m.status==='in_progress'||m.status==='problem',ts=m=>Date.parse(m.date_created)||0;rows('products').forEach(p=>have[p.id]=+p.stock||0);
+ for(const m of rows('mo').filter(m=>MO_OPEN.includes(m.status)).sort((a,b)=>first(b)-first(a)||ts(a)-ts(b))){const need={};rows('products_bom_in').filter(r=>r.bom_id===m.bom&&r.products_id).forEach(r=>need[r.products_id]=(need[r.products_id]||0)+(+m.finished||0)*(+r.multiple||1));
+  const miss=Object.keys(need).filter(p=>need[p]>(have[p]||0)+1e-9);miss.forEach(p=>out.add(S_(p)));if(first(m)||!miss.length)for(const p in need)have[p]=(have[p]||0)-Math.min(need[p],Math.max(0,have[p]||0))}
+ return out}
+function rowH(pid,cls,nums,tail){const i=nums.get(pid);return`<a class="vr ${cls}" href="${plink(pid)}">${i?`<i class="vnum">${i}</i>`:''}<span>${esc(pname(pid))}<small>${subH({p:pid})}</small></span>${tail||stockH(pid)}</a>`}
 /* a BOM already drawn out higher in the list shows its name only */
-function listH(n,nums,done=new Set()){return n.kids.length?`<ul>${n.kids.map(k=>{const b=k.n.kids.length&&k.n.b,was=b&&done.has(S_(b.id));if(b)done.add(S_(b.id));return`<li>${rowH(k.n.p,nums.has(k.n.p)?'seen':n.b&&!k.n.b?'raw':'',nums,qtyH(k.q))}${b?`<div class="vrb">${bomChip(b)}${was?'<small>shown above</small>':''}</div>`:''}${was?'':listH(k.n,nums,done)}</li>`}).join('')}</ul>`:''}
+function listH(n,nums,done=new Set()){return n.kids.length?`<ul>${n.kids.map(k=>{const b=k.n.kids.length&&k.n.b,was=b&&done.has(S_(b.id));if(b)done.add(S_(b.id));return`<li>${rowH(k.n.p,nums.has(k.n.p)?'seen':n.b&&!k.n.b?'raw':'',nums,qtyH(k.q,k.n.p))}${b?`<div class="vrb">${bomChip(b)}${was?'<small>shown above</small>':''}</div>`:''}${was?'':listH(k.n,nums,done)}</li>`}).join('')}</ul>`:''}
 const LOCK=o=>`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 ${o?'7.8-1.2':'8 0v4'}"/></svg>`;
-function renderView(id){const v=get('ini_views',id);
+function renderView(id){const v=get('ini_views',id);SH=shorts();
  const on=!!ARR&&ARR.id===id,hand=on&&(!ARR.auto||ARR.moved);
- const head=(t,c)=>`<header class="ph vph"><button class="menu ico" data-menu="1" aria-label="Menu">${ic('menu',20)}</button><div class="pt"><h1>${esc(t)}</h1></div><span class="sp"></span>${!c?'':(on?`<span class="varr">Drag a card and its parts follow. Hold Shift to move it alone.</span>${hand||ARR.prev?`<button class="btn sm" data-arr="swap">${hand?'Automatic layout':'My layout'}</button>`:''}`:'')+`<button class="btn sm${on?' pri':''}" data-arr="lock">${LOCK(!on)}${on?'Lock':'Unlock'}</button>`}${rbtn()}</header>`;
+ const head=(t,c,sw)=>`<header class="ph vph"><button class="menu ico" data-menu="1" aria-label="Menu">${ic('menu',20)}</button><div class="pt"><h1>${esc(t)}</h1></div><span class="sp"></span>${c&&on?`<span class="varr">Drag a card and its parts follow. Hold Shift to move it alone.</span>${hand||ARR.prev?`<button class="btn sm" data-arr="swap">${hand?'Automatic layout':'My layout'}</button>`:''}`:''}${sw?numH:''}${!c?'':`<button class="btn sm${on?' pri':''}" data-arr="lock">${LOCK(!on)}${on?'Lock':'Unlock'}</button>`}${rbtn()}</header>`;
  if(!v){V.innerHTML=head(id||'')+`<p class="none">${LOADING||!AUTHED?'Loading…':'This view isn’t here anymore.'}</p>`;return}
  const root=v.product&&get('products',v.product)?bomNode(v.product):null;
  const spots=(Array.isArray(v.spots)?v.spots:[]).filter(s=>get('products',s.p));
@@ -693,12 +713,12 @@ function renderView(id){const v=get('ini_views',id);
  const room=(V.clientWidth||(window.innerWidth>900?window.innerWidth-260:window.innerWidth))-36;
  const img=`<img src="${esc(vpic(v))}" alt="${esc(root?pname(root.p):v.name||'')}">`,tall=window.innerHeight-93,wide=vpic(v)&&window.innerWidth>1180,lay=root&&layOf(v).cur;if(on&&!wide)leaveArr();
  const c=!wide?null:on?drawScene(ARR.S,room,tall-12,700):lay?drawScene(readyScene(bomNode(v.product),spots,lay),room,tall-12,0):fitTree(root?bomNode(v.product):root,spots,room,tall);if(on&&c)Object.assign(ARR,{c,tall:tall-12});V.classList.toggle('mid',!!c);V.classList.toggle('arr',on&&wide);
- const html=head(v.name||v.id,root&&c)+(c?`<div class="vmid"><div class="vsc"><div class="vin" style="width:${Math.round(c.w)}px;height:${Math.ceil(c.T*c.z)}px"><div class="vcv" style="${c.size}"><div class="vbox" style="${c.pic}">${img}</div>${c.html}</div></div></div></div>`
+ const html=head(v.name||v.id,root&&c,root)+(c?`<div class="vmid"><div class="vsc"><div class="vin" style="width:${Math.round(c.w)}px;height:${Math.ceil(c.T*c.z)}px"><div class="vcv" style="${c.size}"><div class="vbox" style="${c.pic}">${img}</div>${c.html}</div></div></div></div>`
   :`<div class="vstage"><div class="vbox">${vpic(v)?img:''}${spots.map(s=>`<a class="vnum" href="${plink(s.p)}" aria-label="${esc(pname(s.p))}" style="left:${pc(s.nx==null?s.x:s.nx)};top:${pc(s.ny==null?s.y:s.ny)}">${nums.get(S_(s.p))}</a>`).join('')}</div></div>`
   +`<div class="vlist">${root?rowH(root.p,'fin',new Map())+(root.b?`<div class="vrb">${bomChip(root.b)}</div>`:'')+listH(root,nums):''}${extra.length?`${root?'<p class="vcap">In the picture, not in the BOM</p>':''}${extra.map(p=>rowH(p,'dash',nums)).join('')}`:''}</div>`);
  /* redraw only when something changed, and keep the picture and the scroll where they are */
  const old=V.querySelector('.vbox img');if(old&&VH===html){const b=V.querySelector('.rnd.spin');if(b)b.classList.remove('spin');return}
- const y=window.scrollY,o0=V.querySelector('.vsc'),shift=o0&&o0.dataset.v===S_(v.id)?o0.scrollLeft-(+o0.dataset.mid||0):0;V.innerHTML=VH=html;
+ const y=window.scrollY,o0=V.querySelector('.vsc'),shift=o0&&o0.dataset.v===S_(v.id)?o0.scrollLeft-(+o0.dataset.mid||0):0;V.innerHTML=VH=html;showNum();
  if(c){const t=V.querySelector('.vph').offsetHeight;if(t)V.querySelector('.vmid').style.minHeight=`calc(100dvh - ${t+24}px)`}
  const sc=V.querySelector('.vsc');if(sc){const mid=Math.max(0,c.mid-(sc.clientWidth||room)/2);sc.dataset.v=v.id;sc.dataset.mid=mid;sc.scrollLeft=mid+shift;
   /* an ordinary mouse wheel moves it sideways when the page itself has nothing to scroll */
@@ -707,7 +727,7 @@ function renderView(id){const v=get('ini_views',id);
 let VH='';
 /* while a view is open, re-read the products, BOMs and spots every minute, as Atelier does; a picture is downloaded again only when its tag changed */
 async function loadView(){if(LOADING||!AUTHED||document.visibilityState!=='visible'||route().kind!=='v'||ARR)return;
- const ts=['products','bom','products_bom_in','products_bom_out'],n=EDITS;let res,vs;
+ const ts=['products','bom','products_bom_in','products_bom_out','mo'],n=EDITS;let res,vs;
  try{res=await Promise.all([sb.from('ini_views').select('id,name,product,spots,sort,picture_tag,layout')].concat(ts.map(t=>sb.from(t).select('*').range(0,9999))));vs=res[0].data;
   const old=vs&&vs.filter(v=>{const o=get('ini_views',v.id);if(o&&o.picture_tag===v.picture_tag){v.picture=o.picture;return false}return true});
   if(old&&old.length){const p=await sb.from('ini_views').select('id,picture').in('id',old.map(v=>v.id));if(p.error||!p.data)return;for(const v of old)v.picture=(p.data.find(x=>S_(x.id)===S_(v.id))||{}).picture}}catch(e){return}
