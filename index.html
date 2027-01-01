@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-v="22">
+<html lang="en" data-v="23">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -164,7 +164,7 @@ a.rt:hover{color:var(--acc)}
 /* the picture with its cards sits in the middle of the space under the title; taller than the window, it starts at the top and scrolls */
 main.mid{padding-bottom:12px}
 .vmid{min-height:calc(100vh - 93px);min-height:calc(100dvh - 93px);display:flex;flex-direction:column;justify-content:center}
-.vsc{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;min-width:0}.vin{position:relative;margin:0 auto;overflow:hidden}.vcv{position:relative;flex:none}
+.vsc{scrollbar-width:thin;scrollbar-color:var(--edge) transparent;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;min-width:0}.vin{position:relative;margin:0 auto;overflow:hidden}.vcv{position:relative;flex:none}
 .vcv .vbox{position:absolute;max-width:none}
 .vcn,.vln{position:absolute;left:0;top:0;pointer-events:none}
 .vcn path{stroke:var(--edge);stroke-width:1.5}
@@ -179,6 +179,8 @@ main.mid{padding-bottom:12px}
 .vk.col em{margin-right:0!important}.vk.sm em{-webkit-line-clamp:5}.vk.col .vq{top:auto;bottom:5px;right:8px}.vk.col small{margin-right:24px}
 .vpl{position:absolute;background:var(--soft);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .vpr{position:absolute;left:0;right:0;display:block;text-decoration:none;font-size:12px;line-height:15px;padding:5px 9px;border-top:1px solid var(--line)}.vpr:first-child{border-top:0}.vpr em{display:block;font-style:normal;margin-right:32px;overflow-wrap:break-word}.vpr em i{font-style:normal;font-size:11px;color:var(--mute);white-space:nowrap}.vpr .vq{position:absolute;right:10px;top:5px}.vpr:hover,.vpr:focus-visible{background:var(--panel)}
+.varr{font-size:12px;color:var(--mute)}
+.arr .vcv [data-k]{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}.arr .vk,.arr .vpl{border-color:var(--edge)}.arr .vcv{background:radial-gradient(var(--line) 1px,transparent 1.2px) 0 0/24px 24px}
 .vk.seen{border-color:#6d5a43}
 .vk.dash{background:none;border-style:dashed;border-color:var(--edge)}.vk.dash em{margin-right:0}
 .vk.fin{text-align:center;font-size:15px;line-height:20px;white-space:nowrap}
