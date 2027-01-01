@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-v="10">
+<html lang="en" data-v="11">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -35,8 +35,8 @@ body.out #nav,body.out .scrim{display:none}
 .brand b,.lbrand b{font-size:22px;font-weight:600;letter-spacing:.14em}
 .logo{display:inline-grid;place-items:center;width:44px;height:29px}
 .logo svg{width:100%;height:100%}
-#navlist{flex:1 1 auto;min-height:190px;overflow-y:auto}
-.brand,.navfoot,#navviews{flex:none}
+#navscroll{flex:1 1 auto;min-height:0;overflow-y:auto}
+.brand,.navfoot{flex:none}
 #navviews{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);margin-top:10px;padding:12px 4px 2px}
 #navviews:empty{display:none}
 .vcard{width:112px;border:1px solid var(--line);border-radius:12px;background:var(--soft);text-align:center;padding:8px 6px 7px;text-decoration:none;font-size:13px}
@@ -158,44 +158,37 @@ a.rt:hover{color:var(--acc)}
 .hi ul li{overflow-wrap:anywhere;white-space:pre-wrap}
 .acts-feed{max-width:860px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 14px 12px}
 /* visual views */
-.vstage{display:flex;justify-content:center;padding:16px 0 34px}
-.vbox{--e:100px;--lw:226px;position:relative;flex:none;width:474px}
+.vstage{display:flex;justify-content:center;padding:4px 0 22px}
+.vbox{position:relative;flex:none;width:326px;max-width:100%}
 .vbox img{display:block;width:100%;height:auto}
-.vs{text-decoration:none}
-.ln,.dt,.lb{position:absolute}
-.ln{height:1px;background:var(--alu);opacity:.75}
-.vs.r .ln{right:calc(0px - var(--e));margin-left:8px}.vs.l .ln{left:calc(0px - var(--e));margin-right:8px}
-.dt{width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:1px solid var(--ink);background:#05050573}
-.dt::after{content:'';position:absolute;left:4px;top:4px;width:6px;height:6px;border-radius:50%;background:var(--ink)}
-.lb{width:var(--lw);font-size:17px;line-height:1.25;margin-top:-12px;overflow-wrap:break-word;text-wrap:balance}
-.lb small{display:block;color:var(--mute);font-size:11px;letter-spacing:.05em}
-.vs.r .lb{left:calc(100% + var(--e) + 12px)}.vs.l .lb{right:calc(100% + var(--e) + 12px);text-align:right}
-.vs:hover .ln,.vs:focus-visible .ln{background:var(--acc);opacity:1}
-.vs:hover .lb,.vs:focus-visible .lb{color:var(--acc)}
-.vs:hover .dt,.vs:focus-visible .dt{border-color:var(--acc)}.vs:hover .dt::after,.vs:focus-visible .dt::after{background:var(--acc)}
+.vcv{position:relative;margin:16px 0 0}
+.vcv .vbox{position:absolute;max-width:none}
+.vcn,.vln{position:absolute;left:0;top:0;pointer-events:none}
+.vcn path{stroke:var(--edge);stroke-width:1.5}
+.vln path{stroke:var(--acc);stroke-width:1.2;stroke-opacity:.9}
+.vln .o{stroke:#e6c79f;fill:#050505;fill-opacity:.45;pointer-events:auto}.vln .i{fill:#e6c79f}
+.vp{text-decoration:none}
+.vk{position:absolute;display:block;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 11px;font-size:13px;line-height:16.5px;text-decoration:none}
+.vk em{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-style:normal;overflow-wrap:break-word;margin-right:32px}
+.vk .vq{position:absolute;right:10px;top:6px}
+.vk small{display:block;font-size:11px;line-height:15px;color:var(--mute)}
+.vk.sm{background:var(--soft);font-size:12px;line-height:15px;padding:5px 9px}.vk.sm em{margin-right:30px}.vk.sm small{line-height:14px}.vk.sm .vq{top:5px}
+.vk.seen{border-color:#6d5a43}
+.vk.dash{background:none;border-style:dashed;border-color:var(--edge)}.vk.dash em{margin-right:0}
+.vk.fin{text-align:center;font-size:15px;line-height:20px;white-space:nowrap}
+.vp:hover .vk,.vp:focus-visible .vk{border-color:var(--acc)}
+.vp:hover .vln path,.vp:focus-visible .vln path{stroke:#e6c79f;stroke-width:2;stroke-opacity:1}
+.vcap2{position:absolute;font-size:12px;line-height:16px;color:var(--mute);white-space:nowrap}
+.vcv .vbom{position:absolute;padding:0 10px;text-align:center;overflow:hidden;text-overflow:ellipsis}
 .vnum{flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#14110d;font:700 13px/24px "Schibsted Grotesk",system-ui,sans-serif;text-align:center;text-decoration:none}
-.vbox .vnum{display:none;position:absolute;margin:-12px 0 0 -12px}
-.vwide{overflow-x:auto;padding-bottom:10px}
-.vtree{margin:0 auto}
-.vroot{width:0}
-.vroot,.kid{display:flex;flex-direction:column;align-items:center}
-.vroot>*,.kid>*{flex:none}
-.kids{display:flex;align-items:flex-end;position:relative}
-.kids::after{content:'';position:absolute;bottom:0;left:49px;right:49px;height:2px;background:var(--edge)}
-.kid{flex:none;width:100px}
-.stem{width:2px;height:16px;background:var(--edge)}
-.stem.lab{height:28px;position:relative}
-.stem .vq{position:absolute;left:8px;top:4px}
+.vbox .vnum{position:absolute;margin:-12px 0 0 -12px}
 .vq{font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap}.vq.e{color:#77736c;font-weight:400}
-.vn{width:100px;height:var(--ch);overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 4px;text-align:center;text-decoration:none;font-size:13px;line-height:1.25;overflow-wrap:break-word}
-.vn span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;padding-bottom:1px}
-.vn small,.vr small{display:block;font-size:11px;color:var(--mute);font-weight:400;margin-top:1px}
-.vn.raw,.vr.raw{background:var(--soft)}
-.vn.fin{width:auto;min-width:200px;height:auto;white-space:nowrap;padding:7px 16px;font-size:15px}
-.vn.fin,.vr.fin{border-color:var(--acc);background:var(--accsoft);font-weight:600}
-.vn:hover,.vr:hover,.vbom:hover{border-color:var(--acc)}
+.vr small{display:block;font-size:11px;color:var(--mute);font-weight:400;margin-top:1px}
+.vr.raw{background:var(--soft)}
+.vk.fin,.vr.fin{border-color:var(--acc);background:var(--accsoft);font-weight:600}.vk.fin small{font-weight:400}
+.vr:hover,.vbom:hover,.vk.fin:hover{border-color:#e6c79f}
 .vbom{display:inline-block;border:1px dashed var(--edge);border-radius:999px;background:var(--bg);color:var(--mute);font-size:12px;line-height:24px;padding:0 18px;white-space:nowrap;text-decoration:none}
-.vlist{display:none;max-width:560px;margin:0 auto}
+.vlist{max-width:560px;margin:0 auto}
 .vlist ul{list-style:none;margin:0;padding:0 0 0 28px}
 .vlist li{position:relative;padding-top:6px}
 .vlist li::before{content:'';position:absolute;left:-14px;top:0;width:14px;height:30px;border-left:2px solid var(--edge);border-bottom:2px solid var(--edge)}
@@ -210,9 +203,6 @@ a.rt:hover{color:var(--acc)}
 .vrb .vbom{position:relative}
 .vcap{font-size:12px;color:var(--mute);margin:16px 0 0}
 @media(min-width:901px){.vph .menu{display:none}}
-@media(max-width:1399px){.vbox{--e:36px;--lw:170px;width:420px}.lb{font-size:15px}}
-@media(max-width:1219px){.vbox{--e:22px;--lw:162px}.lb{font-size:14px}}
-@media(max-width:1099px){.vs,.vwide{display:none}.vbox{width:326px;max-width:100%}.vbox .vnum,.vlist{display:block}.vstage{padding:4px 0 22px}}
 /* modal */
 .modal{position:fixed;inset:0;z-index:60;display:none;background:#000a;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
@@ -237,6 +227,7 @@ a.rt:hover{color:var(--acc)}
  .app{grid-template-columns:minmax(0,1fr)}
  #nav{position:fixed;left:0;top:0;bottom:0;width:min(290px,84vw);z-index:70;transform:translateX(-105%);transition:transform .2s;height:auto}
  body.navon #nav{transform:none}
+ .vcard{width:96px;padding:7px 6px 5px}.vcard img{height:74px;margin-bottom:3px}
  body.navon .scrim{display:block;position:fixed;inset:0;background:#000a;z-index:65}
  .menu{display:inline-grid}
  .pico{display:none}
@@ -251,8 +242,7 @@ a.rt:hover{color:var(--acc)}
 <div class="app">
  <aside id="nav" aria-label="Sections">
   <div class="brand"><span class="logo" id="brandlogo"></span></div>
-  <nav id="navlist"></nav>
-  <nav id="navviews" aria-label="Pictures"></nav>
+  <div id="navscroll"><nav id="navlist"></nav><nav id="navviews" aria-label="Pictures"></nav></div>
   <div class="navfoot"><button class="btn sm" id="refresh">Refresh</button><button class="btn sm" id="signout">Sign out</button><span class="sync" id="sync" role="status"></span></div>
  </aside>
  <div class="scrim" id="scrim"></div>
