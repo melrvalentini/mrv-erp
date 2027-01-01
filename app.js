@@ -1,5 +1,5 @@
 'use strict';
-const INIV='14'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
+const INIV='15'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
 /* INI — VALENTINI manufacturing and customers. Data: Supabase tables copied from Directus. */
 const CFG={url:'https://tawsbbdlmzkigeusooiz.supabase.co',key:'sb_publishable_G62USD8x2PigApioMKbbTQ_nqYrnucH'};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'ini.auth'}});
@@ -406,42 +406,49 @@ function pictureTree(root,spots,W,tall){
  const dl=deep(sd.l)||(first.length&&ds==='l'),dr=deep(sd.r)||(first.length&&ds==='r');
  let z=null,pw=0;for(const t of[{c:176,o:160,g:34,e:40,m:380},{c:160,o:150,g:26,e:26,m:340},{c:146,o:140,g:22,e:18,m:300}]){pw=W-2*(t.c+t.e)-(dl?t.o+t.g:0)-(dr?t.o+t.g:0);if(pw>=t.m){z=t;break}}
  if(!z)return null;
- /* on a big screen the picture grows with the height that is free */
- const big=Math.min(760,Math.max(500,(tall-140)/PR)),spare=Math.max(0,pw-big);pw=Math.min(pw,big);const ph=pw*PR,e=z.e+Math.min(60,spare/2),x0=Math.max(0,spare/2-60);
+ /* the picture takes the height that is free: bigger on a big screen, smaller in a low window */
+ const big=Math.min(760,Math.max(300,(tall-120)/PR)),spare=Math.max(0,pw-big);pw=Math.min(pw,big);const ph=pw*PR,e=z.e+Math.min(60,spare/2),x0=Math.max(0,spare/2-60);
  const picX=x0+(dl?z.o+z.g:0)+z.c+e;
  /* sizes */
  const size=x=>{x.h=Math.ceil(16+textLines(pname(x.n.p),z.c-24-(x.out?0:qRoom(x.q)+2),13,3)*16.5+15*textLines(subT(x.n.p),z.c-18,11,2)+(x.out?15:0));x.rows=[];
   (function add(n,d){if(!n.kids.length)return;x.rows.push({chip:n.b,d,h:26});n.kids.forEach(k=>{const w=z.o-(d-1)*16;x.rows.push({k,d,w,h:Math.ceil(13+textLines(pname(k.n.p),w-20-qRoom(k.q),12,3)*15+14*textLines(subT(k.n.p),w-14,11,2))});add(k.n,d+1)})})(x.n,1);
   x.H=x.rows.reduce((a,r)=>a+r.h+GAP,-GAP);if(!x.rows.length)x.H=0;return x};
  [...sd.l,...sd.r,...hidden].forEach(size);
- const stack=(a,H)=>{const fwd=()=>{let ib=-GAP,ob=-GAP,b=0;for(const x of a){x.y=Math.max(x.d,ib+GAP+(x.cap?26:0)+x.h/2,x.H?ob+GAP+x.H/2:0);ib=x.y+x.h/2;if(x.H)ob=x.y+x.H/2;b=Math.max(b,ib,x.H?ob:0)}return b};
-  let b=fwd();if(H&&b>H){let il=H,ol=H;for(const x of a.slice().reverse()){x.y=Math.min(x.y,il-x.h/2,x.H?ol-x.H/2:Infinity);il=x.y-x.h/2-(x.cap?26:0)-GAP;if(x.H)ol=x.y-x.H/2-GAP;x.d=x.y}b=fwd()}return b};
- const need=a=>{a.forEach(x=>x.d=-Infinity);return stack(a)};
+ /* cards sit level with their spot; each column of inputs sits level with its card. Both are kept apart and inside the height, on their own */
+ const pack=(a,k,up,dn,d,H)=>{let b=-GAP;for(const x of a){x[k]=Math.max(d(x),b+GAP+up(x));b=x[k]+dn(x)}if(b>H){let l=H+GAP;for(const x of a.slice().reverse()){x[k]=Math.min(x[k],l-GAP-dn(x));l=x[k]-up(x)}}};
+ const capH=x=>x.h/2+(x.cap?26:0),half=x=>x.h/2,half2=x=>x.H/2,cols=a=>a.filter(x=>x.H);
+ const need=a=>a.reduce((t,x)=>t+capH(x)+half(x)+GAP,-GAP),needC=a=>cols(a).reduce((t,x)=>t+x.H+GAP,-GAP);
  sd.l.sort((a,b)=>a.s.y-b.s.y);sd.r.sort((a,b)=>a.s.y-b.s.y);
  const put=(k,x)=>{x.cap=!sd[k].some(y=>!y.s);sd[k].push(x)};
  first.forEach(x=>put(ds,x));
  for(const x of hidden.filter(x=>!x.n.kids.length)){const nr=need(sd.r)+GAP+x.h+26,nl=need(sd.l)+GAP+x.h+26;put(nr<=ph||nr<=nl?'r':nl<=ph||nl<nr?'l':'r',x)}
- const H=Math.max(ph,need(sd.l),need(sd.r)),off=(H-ph)/2;
- for(const k of['l','r']){sd[k].forEach(x=>x.d=x.s?off+x.s.y*ph:-Infinity);stack(sd[k],H)}
+ /* the final product sits under the picture; the inputs may run down beside it where they're clear of it */
+ const FIN=78,cw=Math.max(200,textW(root?pname(root.p):'',15)*1.06+34),cx=Math.min(Math.max(picX+pw/2,cw/2),W-cw/2),bw=root&&root.b?textW(bomTitle(root.b),12)+24:0,chipR=cx+cw/2+16+bw<=W;
+ const fl=cx-cw/2-(bw&&!chipR?16+bw:0),fr=cx+cw/2+(bw&&chipR?16+bw:0);
+ const low={l:root&&picX-e-z.c-z.g<fl-12?FIN:0,r:root&&picX+pw+e+z.c+z.g>fr+12?FIN:0};
+ const H=Math.max(ph,need(sd.l),need(sd.r),needC(sd.l)-low.l,needC(sd.r)-low.r),off=(H-ph)/2;
+ for(const k of['l','r']){pack(sd[k],'y',capH,half,x=>x.s?off+x.s.y*ph:-Infinity,H);pack(cols(sd[k]),'cy',half2,half2,x=>x.y,H+low[k])}
  const f=n=>+n.toFixed(1),box=(x,y,w,h)=>`left:${f(x)}px;top:${f(y)}px;width:${f(w)}px;height:${f(h)}px`;
- const cw=Math.max(200,textW(root?pname(root.p):'',15)*1.06+34),T=Math.ceil(H+(root?80:10));
+ const T=Math.ceil(H+(root?80:10));
  const svg=(c,b)=>`<svg class="${c}" width="${f(W)}" height="${T}" viewBox="0 0 ${f(W)} ${T}" fill="none" aria-hidden="true">${b}</svg>`;
  const card=(c,n,q,st,x)=>`<span class="${c}${q!==undefined&&qRoom(q)<30?' nq':''}" style="${st}"><em>${esc(pname(n.p))}</em>${q===undefined?'':qtyH(q)}<small>${esc(subT(n.p))}</small>${x?`<small>${x}</small>`:''}</span>`;
  let out='',lines='';
- for(const k of['l','r']){const l=k==='l',ix=l?picX-e-z.c:picX+pw+e,edge=l?ix+z.c:ix,ox=l?ix-z.g-z.o:ix+z.c+z.g,near=l?ox+z.o:ox,far=l?ix:ix+z.c,g=l?-1:1;
+ for(const k of['l','r']){const l=k==='l',ix=l?picX-e-z.c:picX+pw+e,ox=l?ix-z.g-z.o:ix+z.c+z.g,near=l?ox+z.o:ox,far=l?ix:ix+z.c,g=l?-1:1;
   for(const x of sd[k]){
+   /* a spot with "in" lets its card come in over the picture, by that share of its width, where the picture is empty */
+   const go=x.s&&x.s.in?Math.max(0,Math.min(e+x.s.in*pw,e+(l?x.s.x:1-x.s.x)*pw-45)):0,cx0=ix-g*go,edge=l?cx0+z.c:cx0;
    if(x.cap)out+=`<span class="vcap2" style="left:${f(ix)}px;top:${f(x.y-x.h/2-22)}px">Not visible from this side</span>`;
-   let b='';if(x.s){const dx=picX+x.s.x*pw,dy=off+x.s.y*ph,pe=l?picX:picX+pw,m=(pe+edge)/2;
+   let b='';if(x.s){const dx=picX+x.s.x*pw,dy=off+x.s.y*ph,pe=go?dx+g*8:l?picX:picX+pw,m=(pe+edge)/2;
     b=svg('vln',`<path d="M${f(dx+g*8)} ${f(dy)}H${f(pe)}${Math.abs(dy-x.y)<1?`H${f(edge)}`:`C${f(m)} ${f(dy)} ${f(m)} ${f(x.y)} ${f(edge)} ${f(x.y)}`}"/><circle class="o" cx="${f(dx)}" cy="${f(dy)}" r="7.5"/><circle class="i" cx="${f(dx)}" cy="${f(dy)}" r="3"/>`)}
-   out+=`<a class="vp" href="${plink(x.n.p)}">${b}${card('vk'+(x.s?' seen':'')+(x.out?' dash':''),x.n,x.out?undefined:x.q??null,box(ix,x.y-x.h/2,z.c,x.h),x.out?'not in the BOM':'')}</a>`;
-   let y=x.y-x.H/2;const par=[];for(const r of x.rows){const inx=near+g*(r.d-1)*16;
+   out+=`<a class="vp" href="${plink(x.n.p)}">${b}${card('vk'+(x.s?' seen':'')+(x.out?' dash':''),x.n,x.out?undefined:x.q??null,box(cx0,x.y-x.h/2,z.c,x.h),x.out?'not in the BOM':'')}</a>`;
+   let y=x.cy-x.H/2;const par=[];for(const r of x.rows){const inx=near+g*(r.d-1)*16;
     if(r.chip){const w=Math.min(z.o-(r.d-1)*16,textW(bomTitle(r.chip),12)+24);out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(r.chip.id)}" title="${esc(bomTitle(r.chip))}" style="${box(l?inx-w:inx,y,w,26)}">${esc(bomTitle(r.chip))}</a>`}
     else{const c=y+r.h/2;out+=`<a class="vp" href="${plink(r.k.n.p)}">${card('vk sm',r.k.n,r.k.q,box(l?inx-r.w:inx,y,r.w,r.h))}</a>`;
-     if(r.d===1){const m=(near+far)/2;lines+=`<path d="M${f(near)} ${f(c)}C${f(m)} ${f(c)} ${f(m)} ${f(x.y)} ${f(far)} ${f(x.y)}"/>`}else lines+=`<path d="M${f(inx-g*8)} ${f(par[r.d-1])}V${f(c)}H${f(inx)}"/>`;par[r.d]=y+r.h}
+     if(r.d===1){const m=(near+far)/2;lines+=`<path d="M${f(near)} ${f(c)}C${f(m)} ${f(c)} ${f(m)} ${f(x.y)} ${f(far)} ${f(x.y)}${go?`H${f(far-g*go)}`:''}"/>`}else lines+=`<path d="M${f(inx-g*8)} ${f(par[r.d-1])}V${f(c)}H${f(inx)}"/>`;par[r.d]=y+r.h}
     y+=r.h+GAP}}}
- if(root){const cx=Math.min(Math.max(picX+pw/2,cw/2),W-cw/2),ty=H+28;out+=`<a class="vk fin" href="${plink(root.p)}" style="${box(cx-cw/2,ty,cw,50)}">${esc(pname(root.p))}<small>${esc(subT(root.p))}</small></a>`;
-  if(root.b){const w=textW(bomTitle(root.b),12)+24,right=cx+cw/2+16+w<=W,x=right?cx+cw/2+16:cx-cw/2-16-w;lines+=`<path d="M${f(right?cx+cw/2:cx-cw/2)} ${f(ty+25)}h${right?16:-16}"/>`;out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(root.b.id)}" style="${box(x,ty+12,w,26)}">${esc(bomTitle(root.b))}</a>`}}
- const top=Math.min(off,...[...sd.l,...sd.r].map(x=>Math.min(x.y-x.h/2-(x.cap?22:0),x.H?x.y-x.H/2:Infinity)));
+ if(root){const ty=H+28;out+=`<a class="vk fin" href="${plink(root.p)}" style="${box(cx-cw/2,ty,cw,50)}">${esc(pname(root.p))}<small>${esc(subT(root.p))}</small></a>`;
+  if(root.b){const w=bw,right=chipR,x=right?cx+cw/2+16:cx-cw/2-16-w;lines+=`<path d="M${f(right?cx+cw/2:cx-cw/2)} ${f(ty+25)}h${right?16:-16}"/>`;out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(root.b.id)}" style="${box(x,ty+12,w,26)}">${esc(bomTitle(root.b))}</a>`}}
+ const top=Math.min(off,...[...sd.l,...sd.r].map(x=>Math.min(x.y-x.h/2-(x.cap?22:0),x.H?x.cy-x.H/2:Infinity)));
  return{pic:box(picX,off,pw,ph),html:svg('vcn',lines)+out,size:`width:${f(W)}px;height:${T}px;margin-top:${f(-top)}px`}}
 const PR=1540/1140; // height to width of the pictures
 /* room kept beside a name for its quantity: one character needs less */
@@ -467,6 +474,7 @@ function renderView(id){const v=get('ini_views',id);
  /* redraw only when something changed, and keep the picture and the scroll where they are */
  const old=V.querySelector('.vbox img');if(old&&VH===html){const b=V.querySelector('.rnd.spin');if(b)b.classList.remove('spin');return}
  const y=window.scrollY;V.innerHTML=VH=html;
+ if(c){const t=V.querySelector('.vph').offsetHeight;if(t)V.querySelector('.vmid').style.minHeight=`calc(100dvh - ${t+24}px)`}
  const im=V.querySelector('.vbox img');if(old&&im&&old.getAttribute('src')===im.getAttribute('src')){im.replaceWith(old);window.scrollTo(0,y)}}
 let VH='';
 /* while a view is open, re-read the products, BOMs and spots every minute, as Atelier does; a picture is downloaded again only when its tag changed */
