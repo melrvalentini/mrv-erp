@@ -1,5 +1,5 @@
 'use strict';
-const INIV='11'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
+const INIV='12'; // the version: the same number goes in index.html (data-v) and sw.js (CACHE)
 /* INI — VALENTINI manufacturing and customers. Data: Supabase tables copied from Directus. */
 const CFG={url:'https://tawsbbdlmzkigeusooiz.supabase.co',key:'sb_publishable_G62USD8x2PigApioMKbbTQ_nqYrnucH'};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'ini.auth'}});
@@ -409,7 +409,7 @@ function pictureTree(root,spots,W){
  const spare=Math.max(0,pw-500);pw=Math.min(pw,500);const ph=pw*PR,e=z.e+Math.min(60,spare/2),x0=Math.max(0,spare/2-60);
  const picX=x0+(dl?z.o+z.g:0)+z.c+e;
  /* sizes */
- const size=x=>{x.h=Math.ceil(16+textLines(pname(x.n.p),z.c-24-(x.out?0:32),13,3)*16.5+15*textLines(subT(x.n.p),z.c-24,11,2)+(x.out?15:0));x.rows=[];
+ const size=x=>{x.h=Math.ceil(16+textLines(pname(x.n.p),z.c-24-(x.out?0:x.q==null?24:32),13,3)*16.5+15*textLines(subT(x.n.p),z.c-24,11,2)+(x.out?15:0));x.rows=[];
   (function add(n,d){if(!n.kids.length)return;x.rows.push({chip:n.b,d,h:26});n.kids.forEach(k=>{const w=z.o-(d-1)*16;x.rows.push({k,d,w,h:Math.ceil(13+textLines(pname(k.n.p),w-20-30,12,3)*15+14*textLines(subT(k.n.p),w-20,11,2))});add(k.n,d+1)})})(x.n,1);
   x.H=x.rows.reduce((a,r)=>a+r.h+GAP,-GAP);if(!x.rows.length)x.H=0;return x};
  [...sd.l,...sd.r,...hidden].forEach(size);
@@ -425,14 +425,14 @@ function pictureTree(root,spots,W){
  const f=n=>+n.toFixed(1),box=(x,y,w,h)=>`left:${f(x)}px;top:${f(y)}px;width:${f(w)}px;height:${f(h)}px`;
  const cw=Math.max(200,textW(root?pname(root.p):'',15)*1.06+34),T=Math.ceil(H+(root?80:10));
  const svg=(c,b)=>`<svg class="${c}" width="${f(W)}" height="${T}" viewBox="0 0 ${f(W)} ${T}" fill="none" aria-hidden="true">${b}</svg>`;
- const card=(c,n,q,st,x)=>`<span class="${c}" style="${st}"><em>${esc(pname(n.p))}</em>${q===undefined?'':qtyH(q)}<small>${esc(subT(n.p))}</small>${x?`<small>${x}</small>`:''}</span>`;
+ const card=(c,n,q,st,x)=>`<span class="${c}${q===null?' nq':''}" style="${st}"><em>${esc(pname(n.p))}</em>${q===undefined?'':qtyH(q)}<small>${esc(subT(n.p))}</small>${x?`<small>${x}</small>`:''}</span>`;
  let out='',lines='';
  for(const k of['l','r']){const l=k==='l',ix=l?picX-e-z.c:picX+pw+e,edge=l?ix+z.c:ix,ox=l?ix-z.g-z.o:ix+z.c+z.g,near=l?ox+z.o:ox,far=l?ix:ix+z.c,g=l?-1:1;
   for(const x of sd[k]){
    if(x.cap)out+=`<span class="vcap2" style="left:${f(ix)}px;top:${f(x.y-x.h/2-22)}px">Not visible from this side</span>`;
    let b='';if(x.s){const dx=picX+x.s.x*pw,dy=off+x.s.y*ph,pe=l?picX:picX+pw,m=(pe+edge)/2;
     b=svg('vln',`<path d="M${f(dx+g*8)} ${f(dy)}H${f(pe)}${Math.abs(dy-x.y)<1?`H${f(edge)}`:`C${f(m)} ${f(dy)} ${f(m)} ${f(x.y)} ${f(edge)} ${f(x.y)}`}"/><circle class="o" cx="${f(dx)}" cy="${f(dy)}" r="7.5"/><circle class="i" cx="${f(dx)}" cy="${f(dy)}" r="3"/>`)}
-   out+=`<a class="vp" href="${plink(x.n.p)}">${b}${card('vk'+(x.s?' seen':'')+(x.out?' dash':''),x.n,x.out?undefined:x.q,box(ix,x.y-x.h/2,z.c,x.h),x.out?'not in the BOM':'')}</a>`;
+   out+=`<a class="vp" href="${plink(x.n.p)}">${b}${card('vk'+(x.s?' seen':'')+(x.out?' dash':''),x.n,x.out?undefined:x.q??null,box(ix,x.y-x.h/2,z.c,x.h),x.out?'not in the BOM':'')}</a>`;
    let y=x.y-x.H/2;const par=[];for(const r of x.rows){const inx=near+g*(r.d-1)*16;
     if(r.chip){const w=Math.min(z.o-(r.d-1)*16,textW(bomTitle(r.chip),12)+24);out+=`<a class="vbom" href="#/c/bom/${encodeURIComponent(r.chip.id)}" title="${esc(bomTitle(r.chip))}" style="${box(l?inx-w:inx,y,w,26)}">${esc(bomTitle(r.chip))}</a>`}
     else{const c=y+r.h/2;out+=`<a class="vp" href="${plink(r.k.n.p)}">${card('vk sm',r.k.n,r.k.q,box(l?inx-r.w:inx,y,r.w,r.h))}</a>`;
